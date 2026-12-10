@@ -72,56 +72,68 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-// HỆ THỐNG ÂM THANH GÕ GỖ (WEB AUDIO API)
+// HỆ THỐNG ÂM THANH GÕ GỖ CHÂN THỰC (WEB AUDIO API)
 let audioCtx;
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
 
+// Tạo một mẩu tiếng ồn ngắn (dùng để giả lập tiếng gỗ va chạm)
+function createNoiseBuffer() {
+  const bufferSize = audioCtx.sampleRate * 0.1; 
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
 function playWoodSound(type) {
   initAudio();
+  const now = audioCtx.currentTime;
+
+  // 1. Âm thanh thân gỗ (Sine wave - Tiếng "cốp")
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.connect(gain);
   gain.connect(audioCtx.destination);
 
-  const now = audioCtx.currentTime;
+  // 2. Âm thanh va chạm (Tiếng ồn lọc qua bộ lọc - Tiếng "chát")
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = createNoiseBuffer();
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass'; 
+  const noiseGain = audioCtx.createGain();
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(audioCtx.destination);
 
   if (type === 'move') {
-    // Tiếng "lộc cộc" (1 tiếng gõ nhẹ, âm vực trung bình)
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(600, now);
-    osc.frequency.exponentialRampToValueAtTime(150, now + 0.1);
+    // Tiếng "lộc cộc" (Đi quân bình thường - gõ nhẹ)
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(250, now);
     gain.gain.setValueAtTime(0.6, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-    osc.start(now);
-    osc.stop(now + 0.1);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+
+    filter.frequency.setValueAtTime(1200, now);
+    noiseGain.gain.setValueAtTime(0.2, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.03);
+
+    osc.start(now); osc.stop(now + 0.05);
+    noise.start(now); noise.stop(now + 0.05);
   } else if (type === 'capture') {
-    // Tiếng "cạch" (2 tiếng gõ mạnh dồn dập)
-    osc.type = 'square';
-    
-    // Tiếng 1
-    osc.frequency.setValueAtTime(400, now);
-    osc.frequency.exponentialRampToValueAtTime(100, now + 0.08);
-    gain.gain.setValueAtTime(0.8, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-    
-    // Tiếng 2 (dội lại)
-    const osc2 = audioCtx.createOscillator();
-    const gain2 = audioCtx.createGain();
-    osc2.connect(gain2);
-    gain2.connect(audioCtx.destination);
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(500, now + 0.05);
-    osc2.frequency.exponentialRampToValueAtTime(150, now + 0.15);
-    gain2.gain.setValueAtTime(0.5, now + 0.05);
-    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-    
-    osc.start(now);
-    osc.stop(now + 0.08);
-    osc2.start(now + 0.05);
-    osc2.stop(now + 0.15);
+    // Tiếng "cạch" (Ăn quân - đập mạnh dồn dập)
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(350, now);
+    gain.gain.setValueAtTime(0.9, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+
+    filter.frequency.setValueAtTime(2000, now);
+    noiseGain.gain.setValueAtTime(0.6, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+
+    osc.start(now); osc.stop(now + 0.1);
+    noise.start(now); noise.stop(now + 0.1);
   }
 }
 
@@ -199,10 +211,9 @@ socket.on('start', ({ timers, elos }) => {
 });
 socket.on('timer-tick', ({ timers, turn }) => { updateTimers(timers, turn); });
 socket.on('move', ({ from, to }) => { 
-  const isCapture = game.get(to) !== null; // Kiểm tra xem đích đến có quân không
+  const isCapture = game.get(to) !== null; 
   game.move(from, to); 
   
-  // Phát âm thanh khi đối thủ đi
   if (isCapture) playWoodSound('capture');
   else playWoodSound('move');
 
@@ -260,13 +271,12 @@ function onClick(sq) {
   else {
     if (selected === sq) { selected = null; validMoves = []; render(); return; }
     
-    const isCapture = game.get(sq) !== null; // Kiểm tra ăn quân
+    const isCapture = game.get(sq) !== null; 
     const success = game.move(selected, sq);
     
     if (success) { 
       socket.emit('move', { roomId, from: selected, to: sq, fen: 'skip' }); 
       
-      // Phát âm thanh khi mình đi
       if (isCapture) playWoodSound('capture');
       else playWoodSound('move');
 
