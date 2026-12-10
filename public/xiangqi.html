@@ -47,6 +47,10 @@
 </head>
 <body>
 
+<!-- Âm thanh dùng chung với Cờ Vua -->
+<audio id="sound-move" src="https://lichess1.org/assets/sound/standard/Move.mp3" preload="auto"></audio>
+<audio id="sound-capture" src="https://lichess1.org/assets/sound/standard/Capture.mp3" preload="auto"></audio>
+
 <div class="game-area">
   <h2 id="game-title">Cờ Tướng Online</h2>
   <div class="timer-bar">
@@ -72,68 +76,12 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-// HỆ THỐNG ÂM THANH GÕ GỖ CHÂN THỰC (WEB AUDIO API)
-let audioCtx;
-function initAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-// Tạo một mẩu tiếng ồn ngắn (dùng để giả lập tiếng gỗ va chạm)
-function createNoiseBuffer() {
-  const bufferSize = audioCtx.sampleRate * 0.1; 
-  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-  return buffer;
-}
-
-function playWoodSound(type) {
-  initAudio();
-  const now = audioCtx.currentTime;
-
-  // 1. Âm thanh thân gỗ (Sine wave - Tiếng "cốp")
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  // 2. Âm thanh va chạm (Tiếng ồn lọc qua bộ lọc - Tiếng "chát")
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = createNoiseBuffer();
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = 'bandpass'; 
-  const noiseGain = audioCtx.createGain();
-  noise.connect(filter);
-  filter.connect(noiseGain);
-  noiseGain.connect(audioCtx.destination);
-
-  if (type === 'move') {
-    // Tiếng "lộc cộc" (Đi quân bình thường - gõ nhẹ)
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(250, now);
-    gain.gain.setValueAtTime(0.6, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-
-    filter.frequency.setValueAtTime(1200, now);
-    noiseGain.gain.setValueAtTime(0.2, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.03);
-
-    osc.start(now); osc.stop(now + 0.05);
-    noise.start(now); noise.stop(now + 0.05);
-  } else if (type === 'capture') {
-    // Tiếng "cạch" (Ăn quân - đập mạnh dồn dập)
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(350, now);
-    gain.gain.setValueAtTime(0.9, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-
-    filter.frequency.setValueAtTime(2000, now);
-    noiseGain.gain.setValueAtTime(0.6, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-
-    osc.start(now); osc.stop(now + 0.1);
-    noise.start(now); noise.stop(now + 0.1);
+// Âm thanh
+function playSound(type) {
+  const audio = document.getElementById('sound-' + type);
+  if (audio) {
+    audio.currentTime = 0;
+    audio.play().catch(e => console.log("Chờ click để bật âm thanh"));
   }
 }
 
@@ -210,15 +158,18 @@ socket.on('start', ({ timers, elos }) => {
   updateTimers(timers, 'w'); render();
 });
 socket.on('timer-tick', ({ timers, turn }) => { updateTimers(timers, turn); });
+
 socket.on('move', ({ from, to }) => { 
   const isCapture = game.get(to) !== null; 
   game.move(from, to); 
   
-  if (isCapture) playWoodSound('capture');
-  else playWoodSound('move');
+  // Phát âm thanh giống Cờ Vua
+  if (isCapture) playSound('capture');
+  else playSound('move');
 
   updateStatus(); render(); 
 });
+
 socket.on('game-over', ({ winner, reason }) => {
   gameEnded = true;
   if (reason === 'timeout') alert(`Hết giờ! ${winner === 'w' ? 'Đỏ' : 'Đen'} thắng.`);
@@ -277,8 +228,9 @@ function onClick(sq) {
     if (success) { 
       socket.emit('move', { roomId, from: selected, to: sq, fen: 'skip' }); 
       
-      if (isCapture) playWoodSound('capture');
-      else playWoodSound('move');
+      // Phát âm thanh giống Cờ Vua
+      if (isCapture) playSound('capture');
+      else playSound('move');
 
       updateStatus(); selected = null; validMoves = []; 
     } 
