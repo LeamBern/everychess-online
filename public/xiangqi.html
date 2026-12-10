@@ -2,10 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cờ Tướng Online</title>
 <style>
   body { font-family: sans-serif; background:#2c1e16; color:#eee; margin:0;
-         display:flex; justify-content:center; align-items:flex-start; padding:20px; gap: 20px;}
+         display:flex; justify-content:center; align-items:flex-start; padding:20px; gap:20px; }
   
   .game-area { display:flex; flex-direction:column; align-items:center; }
   h2 { color: #e6c28f; margin: 0 0 10px 0; }
@@ -20,13 +21,11 @@
   
   .sq { display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
   
-  /* Chấm xanh gợi ý nước đi */
   .valid-move::after {
       content: ''; position: absolute; width: 16px; height: 16px;
       background: rgba(76, 175, 80, 0.7); border-radius: 50%;
       box-shadow: 0 0 5px rgba(76, 175, 80, 0.8); pointer-events: none;
   }
-  /* Vòng tròn đỏ báo hiệu có thể ăn quân */
   .valid-capture::after {
       content: ''; position: absolute; width: 50px; height: 50px;
       border: 3px solid rgba(244, 67, 54, 0.8); border-radius: 50%; pointer-events: none;
@@ -45,9 +44,7 @@
   
   button { margin-top: 15px; padding: 10px 20px; font-size: 16px; cursor: pointer; 
            background: #e6c28f; color: #2c1e16; border: none; border-radius: 4px; font-weight: bold; }
-  button:hover { background: #f0d9b5; }
 
-  /* CSS CHO KHUNG CHAT */
   #chat-container { width: 300px; height: 650px; background: #3e2a1e;
     border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.6); overflow: hidden; }
   #chat-header { background: #5c3a21; color: #e6c28f; padding: 15px; font-weight: bold; text-align: center; font-size: 18px;}
@@ -58,12 +55,20 @@
   #chat-input-area { display: flex; padding: 10px; background: #2c1e16; }
   #chat-input { flex: 1; padding: 10px; border: none; border-radius: 4px; outline: none; }
   #chat-send { margin-left: 10px; padding: 10px 15px; margin-top: 0; }
+
+  /* TỐI ƯU CHO ĐIỆN THOẠI */
+  @media (max-width: 900px) {
+    body { flex-direction: column; align-items: center; padding: 10px; }
+    .game-area { width: 100%; align-items: center; }
+    #board-container { zoom: 0.65; margin-bottom: -200px; }
+    #chat-container { width: 95%; height: 300px; margin-top: 10px; }
+  }
 </style>
 </head>
 <body>
 
 <div class="game-area">
-  <h2>Cờ Tướng Online</h2>
+  <h2 id="game-title">Cờ Tướng Online</h2>
   <div id="status">Đang kết nối...</div>
   <div id="board-container">
     <div id="board-bg"></div>
@@ -83,23 +88,16 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-// ==========================================
-// BỘ NÃO CỜ TƯỚNG (TỰ VIẾT)
-// ==========================================
+// BỘ NÃO CỜ TƯỚNG
 class XiangqiMini {
   constructor() { this.reset(); }
   reset() {
     this.board = [
-      ['r','n','b','a','k','a','b','n','r'],
-      [null,null,null,null,null,null,null,null,null],
-      [null,'c',null,null,null,null,null,'c',null],
-      ['p',null,'p',null,'p',null,'p',null,'p'],
-      [null,null,null,null,null,null,null,null,null],
-      [null,null,null,null,null,null,null,null,null],
-      ['P',null,'P',null,'P',null,'P',null,'P'],
-      [null,'C',null,null,null,null,null,'C',null],
-      [null,null,null,null,null,null,null,null,null],
-      ['R','N','B','A','K','A','B','N','R']
+      ['r','n','b','a','k','a','b','n','r'],[null,null,null,null,null,null,null,null,null],
+      [null,'c',null,null,null,null,null,'c',null],['p',null,'p',null,'p',null,'p',null,'p'],
+      [null,null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null,null],
+      ['P',null,'P',null,'P',null,'P',null,'P'],[null,'C',null,null,null,null,null,'C',null],
+      [null,null,null,null,null,null,null,null,null],['R','N','B','A','K','A','B','N','R']
     ];
     this.turn = 'w';
   }
@@ -114,29 +112,20 @@ class XiangqiMini {
     const tx = to.charCodeAt(0) - 97, ty = parseInt(to[1]);
     const piece = this.board[fy][fx];
     if (!piece) return false;
-    
-    const pType = piece.toLowerCase();
-    const pColor = piece === piece.toUpperCase() ? 'w' : 'b';
+    const pType = piece.toLowerCase(), pColor = piece === piece.toUpperCase() ? 'w' : 'b';
     if (pColor !== this.turn) return false;
-    
     const target = this.board[ty][tx];
-    if (target) {
-      const tColor = target === target.toUpperCase() ? 'w' : 'b';
-      if (tColor === pColor) return false;
-    }
+    if (target && (target === target.toUpperCase() ? 'w' : 'b') === pColor) return false;
     
     let valid = false;
     const dx = Math.abs(fx - tx), dy = Math.abs(fy - ty);
     const midX = (fx + tx) / 2, midY = (fy + ty) / 2;
-    
     const countBetween = () => {
       let count = 0;
       if (fx === tx) {
-        const minY = Math.min(fy, ty), maxY = Math.max(fy, ty);
-        for (let y = minY + 1; y < maxY; y++) if (this.board[y][fx]) count++;
+        for (let y = Math.min(fy, ty) + 1; y < Math.max(fy, ty); y++) if (this.board[y][fx]) count++;
       } else if (fy === ty) {
-        const minX = Math.min(fx, tx), maxX = Math.max(fx, tx);
-        for (let x = minX + 1; x < maxX; x++) if (this.board[fy][x]) count++;
+        for (let x = Math.min(fx, tx) + 1; x < Math.max(fx, tx); x++) if (this.board[fy][x]) count++;
       }
       return count;
     };
@@ -198,7 +187,6 @@ class XiangqiMini {
     }
     return false;
   }
-  // TÌM CÁC NƯỚC ĐI HỢP LỆ ĐỂ GỢI Ý
   getValidMoves(from) {
     const valid = [];
     const files = 'abcdefghi';
@@ -206,14 +194,10 @@ class XiangqiMini {
       for (let x = 0; x < 9; x++) {
         const to = files[x] + y;
         if (from === to) continue;
-        // Lưu trạng thái cũ
         const backupBoard = JSON.parse(JSON.stringify(this.board));
         const backupTurn = this.turn;
-        // Thử đi thử
         if (this.move(from, to)) valid.push(to);
-        // Khôi phục trạng thái cũ
-        this.board = backupBoard;
-        this.turn = backupTurn;
+        this.board = backupBoard; this.turn = backupTurn;
       }
     }
     return valid;
@@ -221,9 +205,6 @@ class XiangqiMini {
   game_over() { return false; }
 }
 
-// ==========================================
-// GIAO DIỆN BÀN CỜ
-// ==========================================
 function drawBoardSVG() {
   let svg = `<svg width="540" height="595" style="position:absolute; top:0; left:0;">`;
   const line = (x1, y1, x2, y2, w=1) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5c3a21" stroke-width="${w}"/>`;
@@ -244,15 +225,11 @@ function drawBoardSVG() {
 }
 drawBoardSVG();
 
-// ==========================================
-// KẾT NỐI MẠNG & RENDER
-// ==========================================
 const roomId = new URLSearchParams(location.search).get('room') || 'default';
-document.querySelector('h2').innerText = `Cờ Tướng - Phòng: ${roomId}`;
+document.getElementById('game-title').innerText = `Cờ Tướng - Phòng: ${roomId}`;
 const socket = io();
 let game = new XiangqiMini();
-let myColor = null, selected = null;
-let validMoves = []; // Mảng chứa các nước đi gợi ý
+let myColor = null, selected = null, validMoves = [];
 
 socket.emit('join', { roomId, game: 'xiangqi' });
 
@@ -272,15 +249,19 @@ socket.on('new-game', () => {
 });
 socket.on('full', () => setStatus('Phòng đã đầy!'));
 
-// NHẬN TIN NHẮN CHAT
+// LẮNG NGHE ĐỐI THỦ THOÁT
+socket.on('opponent-left', () => {
+  alert("Đối thủ đã thoát khỏi phòng! Ván cờ kết thúc.");
+  setStatus("Đối thủ đã thoát. Hãy quay lại Trang chủ để chơi ván mới.");
+});
+
 socket.on('chat', ({ msg, sender }) => {
   const chatBox = document.getElementById('chat-messages');
   const msgDiv = document.createElement('div');
-  // Nếu người gửi là mình thì hiển thị bên phải màu vàng
   msgDiv.className = 'msg ' + (sender === myColor ? 'msg-me' : 'msg-opponent');
   msgDiv.textContent = msg;
   chatBox.appendChild(msgDiv);
-  chatBox.scrollTop = chatBox.scrollHeight; // Tự động cuộn xuống dưới
+  chatBox.scrollTop = chatBox.scrollHeight;
 });
 
 const SYMBOLS = {
@@ -300,12 +281,9 @@ function render() {
       const p  = game.get(sq);
       const d = document.createElement('div');
       
-      // Gắn class gợi ý nước đi
       let extraClass = '';
       if (selected === sq) extraClass = ' sel';
-      else if (validMoves.includes(sq)) {
-        extraClass = p ? ' valid-capture' : ' valid-move';
-      }
+      else if (validMoves.includes(sq)) extraClass = p ? ' valid-capture' : ' valid-move';
       d.className = 'sq' + extraClass;
       
       if (p) {
@@ -327,26 +305,18 @@ function onClick(sq) {
   if (!selected) {
     const p = game.get(sq);
     if (p && p.color === myColor) {
-      selected = sq;
-      validMoves = game.getValidMoves(sq); // Lấy các nước đi hợp lệ
+      selected = sq; validMoves = game.getValidMoves(sq);
     }
   } else {
-    if (selected === sq) { 
-      selected = null; validMoves = []; render(); return; 
-    }
+    if (selected === sq) { selected = null; validMoves = []; render(); return; }
     const success = game.move(selected, sq);
     if (success) {
       socket.emit('move', { roomId, from: selected, to: sq, fen: 'skip' });
-      updateStatus();
-      selected = null; validMoves = [];
+      updateStatus(); selected = null; validMoves = [];
     } else {
       const p = game.get(sq);
-      if (p && p.color === myColor) {
-        selected = sq;
-        validMoves = game.getValidMoves(sq);
-      } else {
-        selected = null; validMoves = [];
-      }
+      if (p && p.color === myColor) { selected = sq; validMoves = game.getValidMoves(sq); }
+      else { selected = null; validMoves = []; }
     }
   }
   render();
@@ -356,29 +326,16 @@ function updateStatus() {
   let colorName = myColor === 'w' ? 'Đỏ 🔴' : 'Đen ⚫';
   setStatus(`Bạn là ${colorName} | Lượt: ${game.turn === 'w' ? 'Đỏ' : 'Đen'}`);
 }
-
 function setStatus(t){ document.getElementById('status').textContent = t; }
+function newGame(){ socket.emit('new-game', { roomId }); }
 
-function newGame(){
-  socket.emit('new-game', { roomId });
-}
-
-// ==========================================
-// XỬ LÝ CHAT
-// ==========================================
 function sendChat() {
   const input = document.getElementById('chat-input');
-  const msg = input.value.trim();
-  if (msg === '') return;
-  
-  // Gửi tin nhắn lên server
-  socket.emit('chat', { roomId, msg, sender: myColor });
-  input.value = ''; // Xóa ô nhập
+  if (input.value.trim() === '') return;
+  socket.emit('chat', { roomId, msg: input.value.trim(), sender: myColor });
+  input.value = '';
 }
-
-function handleChatEnter(e) {
-  if (e.key === 'Enter') sendChat();
-}
+function handleChatEnter(e) { if (e.key === 'Enter') sendChat(); }
 
 updateStatus(); render();
 </script>
