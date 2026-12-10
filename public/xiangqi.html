@@ -72,7 +72,7 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-// BỘ NÃO CỜ TƯỚNG (GIỮ NGUYÊN)
+// BỘ NÃO CỜ TƯỚNG
 class XiangqiMini {
   constructor() { this.reset(); }
   reset() {
@@ -170,10 +170,10 @@ function updateTimers(timers, currentTurn) {
   tb.className = 'timer' + (currentTurn === 'b' ? ' active' : '') + (timers.b <= 20 ? ' danger' : '');
 }
 function handleElo(winnerColor) {
-  let currentElo = parseInt(localStorage.getItem('everychess_elo')) || 1000;
-  if (winnerColor === myColor) { currentElo += 100; alert(`Chúc mừng! Bạn thắng và được +100 Elo.`); } 
-  else { currentElo -= 50; alert(`Rất tiếc! Bạn thua và bị -50 Elo.`); }
-  localStorage.setItem('everychess_elo', currentElo);
+  let currentElo = parseInt(localStorage.getItem('elo_xiangqi')) || 1000;
+  if (winnerColor === myColor) { currentElo += 100; alert(`Chúc mừng! Bạn thắng và được +100 Elo Cờ Tướng.`); } 
+  else { currentElo -= 50; alert(`Rất tiếc! Bạn thua và bị -50 Elo Cờ Tướng.`); }
+  localStorage.setItem('elo_xiangqi', currentElo);
 }
 
 const SYMBOLS = { k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒', K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵' };

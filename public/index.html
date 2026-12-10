@@ -9,8 +9,9 @@
   h1 { color: #e6c28f; font-size: 40px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(230,194,143,0.5); text-align: center;}
   p.subtitle { color: #aaa; margin-bottom: 20px; text-align: center;}
   
-  .profile { background: #333; padding: 15px 30px; border-radius: 8px; margin-bottom: 30px; text-align: center; border: 1px solid #555; }
-  .profile span { color: #ffd700; font-weight: bold; font-size: 20px; }
+  .profile { background: #333; padding: 15px 30px; border-radius: 8px; margin-bottom: 30px; text-align: center; border: 1px solid #555; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center;}
+  .profile .elo-box { background: #222; padding: 10px 20px; border-radius: 6px; border: 1px solid #444; }
+  .profile .elo-box span { color: #ffd700; font-weight: bold; font-size: 20px; }
 
   .menu-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
   .game-card { background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 30px; width: 250px; text-align: center; transition: 0.3s; }
@@ -38,8 +39,9 @@
 <p class="subtitle">Đấu trường cờ trực tuyến</p>
 
 <div class="profile">
-  Xin chào, <strong id="player-name">Người chơi ẩn danh</strong> <br>
-  Điểm Elo hiện tại: <span id="player-elo">1000</span>
+  <div>Xin chào, <strong id="player-name">Người chơi ẩn danh</strong></div>
+  <div class="elo-box">♔ Cờ Vua: <span id="elo-chess">1000</span></div>
+  <div class="elo-box">帥 Cờ Tướng: <span id="elo-xiangqi">1000</span></div>
 </div>
 
 <div class="menu-container">
@@ -70,8 +72,10 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-  // Khởi tạo Elo và Tên nếu chưa có
-  let myElo = parseInt(localStorage.getItem('everychess_elo')) || 1000;
+  // Khởi tạo Elo riêng cho từng game
+  let eloChess = parseInt(localStorage.getItem('elo_chess')) || 1000;
+  let eloXiangqi = parseInt(localStorage.getItem('elo_xiangqi')) || 1000;
+  
   let myName = localStorage.getItem('everychess_name');
   if (!myName) {
     myName = prompt("Nhập tên hiển thị của bạn:", "Kỳ thủ " + Math.floor(Math.random()*1000));
@@ -79,7 +83,8 @@
     localStorage.setItem('everychess_name', myName);
   }
   document.getElementById('player-name').innerText = myName;
-  document.getElementById('player-elo').innerText = myElo;
+  document.getElementById('elo-chess').innerText = eloChess;
+  document.getElementById('elo-xiangqi').innerText = eloXiangqi;
 
   const socket = io();
 
@@ -93,8 +98,9 @@
   socket.on('room-ready', ({ roomId }) => {
     showToast(`Đang vào phòng ${roomId}...`);
     const game = sessionStorage.getItem('currentGame');
+    const currentElo = game === 'chess' ? eloChess : eloXiangqi;
     setTimeout(() => {
-      window.location.href = `/${game}.html?room=${roomId}&elo=${myElo}`;
+      window.location.href = `/${game}.html?room=${roomId}&elo=${currentElo}`;
     }, 1000);
   });
 
@@ -105,8 +111,9 @@
 
   function quickMatch(game) {
     sessionStorage.setItem('currentGame', game);
+    const currentElo = game === 'chess' ? eloChess : eloXiangqi;
     showToast("Đang tìm đối thủ ngang tầm...");
-    socket.emit('quick-match', { game, elo: myElo });
+    socket.emit('quick-match', { game, elo: currentElo });
   }
 
   function joinRoom(game) {
@@ -115,7 +122,8 @@
       showToast("Mã phòng phải có đúng 5 chữ số!");
       return;
     }
-    window.location.href = `/${game}.html?room=${code}&elo=${myElo}`;
+    const currentElo = game === 'chess' ? eloChess : eloXiangqi;
+    window.location.href = `/${game}.html?room=${code}&elo=${currentElo}`;
   }
 </script>
 </body>

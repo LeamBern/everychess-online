@@ -116,7 +116,7 @@ socket.on('opponent-left', () => {
   alert("Đối thủ đã thoát khỏi phòng! Bạn được xử thắng.");
   if (!gameEnded) {
     gameEnded = true;
-    handleElo(myColor); // Thắng do địch thoát
+    handleElo(myColor); 
     updateStatus();
   }
 });
@@ -143,15 +143,15 @@ function updateTimers(timers, currentTurn) {
 }
 
 function handleElo(winnerColor) {
-  let currentElo = parseInt(localStorage.getItem('everychess_elo')) || 1000;
+  let currentElo = parseInt(localStorage.getItem('elo_chess')) || 1000;
   if (winnerColor === myColor) {
-    currentElo += 100; // Thắng +100
-    alert(`Chúc mừng! Bạn thắng và được +100 Elo.`);
+    currentElo += 100;
+    alert(`Chúc mừng! Bạn thắng và được +100 Elo Cờ Vua.`);
   } else {
-    currentElo -= 50; // Thua -50
-    alert(`Rất tiếc! Bạn thua và bị -50 Elo.`);
+    currentElo -= 50;
+    alert(`Rất tiếc! Bạn thua và bị -50 Elo Cờ Vua.`);
   }
-  localStorage.setItem('everychess_elo', currentElo);
+  localStorage.setItem('elo_chess', currentElo);
 }
 
 const SYMBOLS = {p:'♟',r:'♜',n:'♞',b:'♝',q:'♛',k:'♚', P:'♙',R:'♖',N:'♘',B:'♗',Q:'♕',K:'♔'};
