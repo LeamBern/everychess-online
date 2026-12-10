@@ -5,58 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cờ Tướng Online</title>
 <style>
-  body { font-family: sans-serif; background:#2c1e16; color:#eee; margin:0;
-         display:flex; justify-content:center; align-items:flex-start; padding:20px; gap:20px; }
-  
+  body { font-family: sans-serif; background:#2c1e16; color:#eee; margin:0; display:flex; justify-content:center; align-items:flex-start; padding:20px; gap:20px; }
   .game-area { display:flex; flex-direction:column; align-items:center; }
   h2 { color: #e6c28f; margin: 0 0 10px 0; }
-  #status { margin:10px; font-size:18px; font-weight: bold; color: #e6c28f; }
+  #status { margin:10px; font-size:18px; font-weight: bold; color: #e6c28f; text-align: center;}
+
+  .timer-bar { display: flex; justify-content: space-between; width: 100%; margin-bottom: 10px; font-size: 20px; font-weight: bold;}
+  .timer { background: #3e2a1e; padding: 5px 15px; border-radius: 5px; border: 1px solid #5c3a21;}
+  .timer.active { border-color: #4caf50; color: #4caf50; }
+  .timer.danger { border-color: #f44336; color: #f44336; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0.5; } }
   
-  #board-container { position: relative; width: 540px; height: 595px; background: #fcecce;
-    border: 4px solid #5c3a21; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+  #board-container { position: relative; width: 540px; height: 595px; background: #fcecce; border: 4px solid #5c3a21; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
   #board-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-  #board { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    display: grid; grid-template-columns: repeat(9, 55px); grid-template-rows: repeat(10, 55px);
-    padding: 50px; box-sizing: border-box; }
-  
+  #board { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(9, 55px); grid-template-rows: repeat(10, 55px); padding: 50px; box-sizing: border-box; }
   .sq { display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
-  
-  .valid-move::after {
-      content: ''; position: absolute; width: 16px; height: 16px;
-      background: rgba(76, 175, 80, 0.7); border-radius: 50%;
-      box-shadow: 0 0 5px rgba(76, 175, 80, 0.8); pointer-events: none;
-  }
-  .valid-capture::after {
-      content: ''; position: absolute; width: 50px; height: 50px;
-      border: 3px solid rgba(244, 67, 54, 0.8); border-radius: 50%; pointer-events: none;
-  }
-
-  .piece { width: 46px; height: 46px; border-radius: 50%; z-index: 2;
-      background: radial-gradient(circle at 30% 30%, #fff, #fcecce 60%, #d4b48c);
-      border: 2px solid #5c3a21; display: flex; align-items: center; justify-content: center;
-      font-family: 'KaiTi', 'STKaiti', 'SimSun', serif; font-size: 30px; font-weight: bold;
-      box-shadow: 2px 4px 6px rgba(0,0,0,0.4), inset 0 0 0 2px #fff;
-      cursor: pointer; user-select: none; transition: transform 0.1s; }
-  .piece:hover { transform: scale(1.1); z-index: 10; }
-  .piece-red { color: #d32f2f; text-shadow: 0 0 1px #000; }
-  .piece-black { color: #212121; text-shadow: 0 0 1px #fff; }
+  .valid-move::after { content: ''; position: absolute; width: 16px; height: 16px; background: rgba(76, 175, 80, 0.7); border-radius: 50%; pointer-events: none; }
+  .valid-capture::after { content: ''; position: absolute; width: 50px; height: 50px; border: 3px solid rgba(244, 67, 54, 0.8); border-radius: 50%; pointer-events: none; }
+  .piece { width: 46px; height: 46px; border-radius: 50%; z-index: 2; background: radial-gradient(circle at 30% 30%, #fff, #fcecce 60%, #d4b48c); border: 2px solid #5c3a21; display: flex; align-items: center; justify-content: center; font-family: 'KaiTi', 'STKaiti', 'SimSun', serif; font-size: 30px; font-weight: bold; box-shadow: 2px 4px 6px rgba(0,0,0,0.4); user-select: none; transition: transform 0.1s; }
+  .piece-red { color: #d32f2f; } .piece-black { color: #212121; }
   .sel .piece { box-shadow: 0 0 15px 5px rgba(255, 215, 0, 0.9), 2px 4px 6px rgba(0,0,0,0.4); }
-  
-  button { margin-top: 15px; padding: 10px 20px; font-size: 16px; cursor: pointer; 
-           background: #e6c28f; color: #2c1e16; border: none; border-radius: 4px; font-weight: bold; }
+  button { margin-top: 15px; padding: 10px 20px; font-size: 16px; cursor: pointer; background: #e6c28f; color: #2c1e16; border: none; border-radius: 4px; font-weight: bold; }
 
-  #chat-container { width: 300px; height: 650px; background: #3e2a1e;
-    border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.6); overflow: hidden; }
-  #chat-header { background: #5c3a21; color: #e6c28f; padding: 15px; font-weight: bold; text-align: center; font-size: 18px;}
+  #chat-container { width: 300px; height: 650px; background: #3e2a1e; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+  #chat-header { background: #5c3a21; color: #e6c28f; padding: 15px; font-weight: bold; text-align: center; }
   #chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  .msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; word-wrap: break-word; font-size: 15px; }
+  .msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; word-wrap: break-word; }
   .msg-me { background: #e6c28f; color: #2c1e16; align-self: flex-end; border-bottom-right-radius: 0; }
   .msg-opponent { background: #5c3a21; color: #fff; align-self: flex-start; border-bottom-left-radius: 0; }
   #chat-input-area { display: flex; padding: 10px; background: #2c1e16; }
   #chat-input { flex: 1; padding: 10px; border: none; border-radius: 4px; outline: none; }
   #chat-send { margin-left: 10px; padding: 10px 15px; margin-top: 0; }
 
-  /* TỐI ƯU CHO ĐIỆN THOẠI */
   @media (max-width: 900px) {
     body { flex-direction: column; align-items: center; padding: 10px; }
     .game-area { width: 100%; align-items: center; }
@@ -69,6 +49,10 @@
 
 <div class="game-area">
   <h2 id="game-title">Cờ Tướng Online</h2>
+  <div class="timer-bar">
+    <div id="timer-b" class="timer">⚫ 05:00</div>
+    <div id="timer-w" class="timer">🔴 05:00</div>
+  </div>
   <div id="status">Đang kết nối...</div>
   <div id="board-container">
     <div id="board-bg"></div>
@@ -88,7 +72,7 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-// BỘ NÃO CỜ TƯỚNG
+// BỘ NÃO CỜ TƯỚNG (GIỮ NGUYÊN)
 class XiangqiMini {
   constructor() { this.reset(); }
   reset() {
@@ -101,105 +85,32 @@ class XiangqiMini {
     ];
     this.turn = 'w';
   }
-  get(sq) {
-    const x = sq.charCodeAt(0) - 97, y = parseInt(sq[1]);
-    const p = this.board[y][x];
-    if (!p) return null;
-    return { type: p.toLowerCase(), color: p === p.toUpperCase() ? 'w' : 'b' };
-  }
+  get(sq) { const x = sq.charCodeAt(0) - 97, y = parseInt(sq[1]); const p = this.board[y][x]; return p ? { type: p.toLowerCase(), color: p === p.toUpperCase() ? 'w' : 'b' } : null; }
   move(from, to) {
-    const fx = from.charCodeAt(0) - 97, fy = parseInt(from[1]);
-    const tx = to.charCodeAt(0) - 97, ty = parseInt(to[1]);
-    const piece = this.board[fy][fx];
-    if (!piece) return false;
-    const pType = piece.toLowerCase(), pColor = piece === piece.toUpperCase() ? 'w' : 'b';
-    if (pColor !== this.turn) return false;
-    const target = this.board[ty][tx];
-    if (target && (target === target.toUpperCase() ? 'w' : 'b') === pColor) return false;
-    
-    let valid = false;
-    const dx = Math.abs(fx - tx), dy = Math.abs(fy - ty);
-    const midX = (fx + tx) / 2, midY = (fy + ty) / 2;
-    const countBetween = () => {
-      let count = 0;
-      if (fx === tx) {
-        for (let y = Math.min(fy, ty) + 1; y < Math.max(fy, ty); y++) if (this.board[y][fx]) count++;
-      } else if (fy === ty) {
-        for (let x = Math.min(fx, tx) + 1; x < Math.max(fx, tx); x++) if (this.board[fy][x]) count++;
-      }
-      return count;
-    };
-    
+    const fx = from.charCodeAt(0) - 97, fy = parseInt(from[1]), tx = to.charCodeAt(0) - 97, ty = parseInt(to[1]);
+    const piece = this.board[fy][fx]; if (!piece) return false;
+    const pType = piece.toLowerCase(), pColor = piece === piece.toUpperCase() ? 'w' : 'b'; if (pColor !== this.turn) return false;
+    const target = this.board[ty][tx]; if (target && (target === target.toUpperCase() ? 'w' : 'b') === pColor) return false;
+    let valid = false; const dx = Math.abs(fx - tx), dy = Math.abs(fy - ty), midX = (fx + tx) / 2, midY = (fy + ty) / 2;
+    const countBetween = () => { let c = 0; if (fx === tx) { for (let y = Math.min(fy, ty) + 1; y < Math.max(fy, ty); y++) if (this.board[y][fx]) c++; } else if (fy === ty) { for (let x = Math.min(fx, tx) + 1; x < Math.max(fx, tx); x++) if (this.board[fy][x]) c++; } return c; };
     if (pType === 'r') { if ((fx === tx || fy === ty) && countBetween() === 0) valid = true; }
-    else if (pType === 'n') {
-      if ((dx === 1 && dy === 2) || (dx === 2 && dy === 1)) {
-        let legX = fx, legY = fy;
-        if (dx === 2) legX = fx + (tx - fx > 0 ? 1 : -1); else legY = fy + (ty - fy > 0 ? 1 : -1);
-        if (!this.board[legY][legX]) valid = true;
-      }
-    } else if (pType === 'b') {
-      if (dx === 2 && dy === 2 && !this.board[midY][midX]) {
-        if (pColor === 'w' && ty >= 5) valid = true;
-        if (pColor === 'b' && ty <= 4) valid = true;
-      }
-    } else if (pType === 'a') {
-      if (dx === 1 && dy === 1 && tx >= 3 && tx <= 5) {
-        if (pColor === 'w' && ty >= 7) valid = true;
-        if (pColor === 'b' && ty <= 2) valid = true;
-      }
-    } else if (pType === 'k') {
-      if (dx + dy === 1 && tx >= 3 && tx <= 5) {
-        if (pColor === 'w' && ty >= 7) valid = true;
-        if (pColor === 'b' && ty <= 2) valid = true;
-      }
-    } else if (pType === 'c') {
-      if (fx === tx || fy === ty) {
-        const between = countBetween();
-        if (!target && between === 0) valid = true;
-        if (target && between === 1) valid = true;
-      }
-    } else if (pType === 'p') {
-      if (pColor === 'w') {
-        if (fy - ty === 1 && fx === tx) valid = true;
-        if (ty <= 4 && dx === 1 && dy === 0) valid = true;
-      } else {
-        if (ty - fy === 1 && fx === tx) valid = true;
-        if (ty >= 5 && dx === 1 && dy === 0) valid = true;
-      }
-    }
-    
+    else if (pType === 'n') { if ((dx === 1 && dy === 2) || (dx === 2 && dy === 1)) { let lx = fx, ly = fy; if (dx === 2) lx = fx + (tx - fx > 0 ? 1 : -1); else ly = fy + (ty - fy > 0 ? 1 : -1); if (!this.board[ly][lx]) valid = true; } }
+    else if (pType === 'b') { if (dx === 2 && dy === 2 && !this.board[midY][midX]) { if (pColor === 'w' && ty >= 5) valid = true; if (pColor === 'b' && ty <= 4) valid = true; } }
+    else if (pType === 'a') { if (dx === 1 && dy === 1 && tx >= 3 && tx <= 5) { if (pColor === 'w' && ty >= 7) valid = true; if (pColor === 'b' && ty <= 2) valid = true; } }
+    else if (pType === 'k') { if (dx + dy === 1 && tx >= 3 && tx <= 5) { if (pColor === 'w' && ty >= 7) valid = true; if (pColor === 'b' && ty <= 2) valid = true; } }
+    else if (pType === 'c') { if (fx === tx || fy === ty) { const b = countBetween(); if (!target && b === 0) valid = true; if (target && b === 1) valid = true; } }
+    else if (pType === 'p') { if (pColor === 'w') { if (fy - ty === 1 && fx === tx) valid = true; if (ty <= 4 && dx === 1 && dy === 0) valid = true; } else { if (ty - fy === 1 && fx === tx) valid = true; if (ty >= 5 && dx === 1 && dy === 0) valid = true; } }
     if (valid) {
       this.board[ty][tx] = piece; this.board[fy][fx] = null;
-      let kw = null, kb = null;
-      for(let y=0; y<10; y++) for(let x=0; x<9; x++) {
-        if (this.board[y][x] === 'K') kw = [x, y];
-        if (this.board[y][x] === 'k') kb = [x, y];
-      }
-      if (kw && kb && kw[0] === kb[0]) {
-        let blocked = false;
-        for (let y = Math.min(kw[1], kb[1]) + 1; y < Math.max(kw[1], kb[1]); y++) {
-          if (this.board[y][kw[0]]) blocked = true;
-        }
-        if (!blocked) { this.board[fy][fx] = piece; this.board[ty][tx] = target; return false; }
-      }
-      this.turn = this.turn === 'w' ? 'b' : 'w';
-      return true;
+      let kw = null, kb = null; for(let y=0; y<10; y++) for(let x=0; x<9; x++) { if (this.board[y][x] === 'K') kw = [x, y]; if (this.board[y][x] === 'k') kb = [x, y]; }
+      if (kw && kb && kw[0] === kb[0]) { let blocked = false; for (let y = Math.min(kw[1], kb[1]) + 1; y < Math.max(kw[1], kb[1]); y++) { if (this.board[y][kw[0]]) blocked = true; } if (!blocked) { this.board[fy][fx] = piece; this.board[ty][tx] = target; return false; } }
+      this.turn = this.turn === 'w' ? 'b' : 'w'; return true;
     }
     return false;
   }
   getValidMoves(from) {
-    const valid = [];
-    const files = 'abcdefghi';
-    for (let y = 0; y < 10; y++) {
-      for (let x = 0; x < 9; x++) {
-        const to = files[x] + y;
-        if (from === to) continue;
-        const backupBoard = JSON.parse(JSON.stringify(this.board));
-        const backupTurn = this.turn;
-        if (this.move(from, to)) valid.push(to);
-        this.board = backupBoard; this.turn = backupTurn;
-      }
-    }
+    const valid = []; const files = 'abcdefghi';
+    for (let y = 0; y < 10; y++) { for (let x = 0; x < 9; x++) { const to = files[x] + y; if (from === to) continue; const backupBoard = JSON.parse(JSON.stringify(this.board)); const backupTurn = this.turn; if (this.move(from, to)) valid.push(to); this.board = backupBoard; this.turn = backupTurn; } }
     return valid;
   }
   game_over() { return false; }
@@ -210,131 +121,92 @@ function drawBoardSVG() {
   const line = (x1, y1, x2, y2, w=1) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5c3a21" stroke-width="${w}"/>`;
   svg += `<rect x="50" y="50" width="440" height="495" fill="none" stroke="#5c3a21" stroke-width="3"/>`;
   for(let j=0; j<10; j++) svg += line(50, 50 + j * 55, 490, 50 + j * 55, 1);
-  for(let i=0; i<9; i++) {
-    let x = 50 + i * 55;
-    if (i === 0 || i === 8) svg += line(x, 50, x, 545, 1);
-    else { svg += line(x, 50, x, 50 + 4*55, 1); svg += line(x, 50 + 5*55, x, 545, 1); }
-  }
-  let tx1 = 50 + 3*55, tx2 = 50 + 5*55;
-  svg += line(tx1, 50, tx2, 50 + 2*55, 1); svg += line(tx1, 50 + 2*55, tx2, 50, 1);
-  svg += line(tx1, 50 + 7*55, tx2, 50 + 9*55, 1); svg += line(tx1, 50 + 9*55, tx2, 50 + 7*55, 1);
+  for(let i=0; i<9; i++) { let x = 50 + i * 55; if (i === 0 || i === 8) svg += line(x, 50, x, 545, 1); else { svg += line(x, 50, x, 50 + 4*55, 1); svg += line(x, 50 + 5*55, x, 545, 1); } }
+  let tx1 = 50 + 3*55, tx2 = 50 + 5*55; svg += line(tx1, 50, tx2, 50 + 2*55, 1); svg += line(tx1, 50 + 2*55, tx2, 50, 1); svg += line(tx1, 50 + 7*55, tx2, 50 + 9*55, 1); svg += line(tx1, 50 + 9*55, tx2, 50 + 7*55, 1);
   svg += `<text x="150" y="${50 + 4.5*55 + 10}" font-family="serif" font-size="26" fill="#5c3a21" font-weight="bold" letter-spacing="15">楚 河</text>`;
   svg += `<text x="320" y="${50 + 4.5*55 + 10}" font-family="serif" font-size="26" fill="#5c3a21" font-weight="bold" letter-spacing="15">漢 界</text>`;
-  svg += `</svg>`;
-  document.getElementById('board-bg').innerHTML = svg;
+  svg += `</svg>`; document.getElementById('board-bg').innerHTML = svg;
 }
 drawBoardSVG();
 
-const roomId = new URLSearchParams(location.search).get('room') || 'default';
+// KHỞI TẠO MẠNG & GAME
+const urlParams = new URLSearchParams(location.search);
+const roomId = urlParams.get('room') || 'default';
+let myElo = parseInt(urlParams.get('elo')) || 1000;
 document.getElementById('game-title').innerText = `Cờ Tướng - Phòng: ${roomId}`;
 const socket = io();
-let game = new XiangqiMini();
-let myColor = null, selected = null, validMoves = [];
+let game = new XiangqiMini(), myColor = null, selected = null, validMoves = [], gameEnded = false;
 
-socket.emit('join', { roomId, game: 'xiangqi' });
+socket.emit('join', { roomId, game: 'xiangqi', elo: myElo });
 
-socket.on('joined', ({ color }) => {
-  myColor = color;
-  setStatus(`Bạn là ${color === 'w' ? 'Đỏ 🔴' : 'Đen ⚫'}. Chờ đối thủ...`);
-  render();
+socket.on('joined', ({ color }) => { myColor = color; setStatus(`Bạn là ${color === 'w' ? 'Đỏ 🔴' : 'Đen ⚫'}. Chờ đối thủ...`); render(); });
+socket.on('start', ({ timers, elos }) => {
+  document.getElementById('status').innerText = `Trận đấu bắt đầu! (Elo: Bạn ${elos[myColor]} - Địch ${elos[myColor === 'w' ? 'b' : 'w']})`;
+  updateTimers(timers, 'w'); render();
 });
-socket.on('start', () => { updateStatus(); render(); });
-socket.on('move', ({ from, to }) => {
-  game.move(from, to);
-  updateStatus(); render();
+socket.on('timer-tick', ({ timers, turn }) => { updateTimers(timers, turn); });
+socket.on('move', ({ from, to }) => { game.move(from, to); updateStatus(); render(); });
+socket.on('game-over', ({ winner, reason }) => {
+  gameEnded = true;
+  if (reason === 'timeout') alert(`Hết giờ! ${winner === 'w' ? 'Đỏ' : 'Đen'} thắng.`);
+  handleElo(winner); updateStatus(); render();
 });
-socket.on('new-game', () => {
-  game = new XiangqiMini(); selected = null; validMoves = [];
-  updateStatus(); render();
-});
-socket.on('full', () => setStatus('Phòng đã đầy!'));
-
-// LẮNG NGHE ĐỐI THỦ THOÁT
 socket.on('opponent-left', () => {
-  alert("Đối thủ đã thoát khỏi phòng! Ván cờ kết thúc.");
-  setStatus("Đối thủ đã thoát. Hãy quay lại Trang chủ để chơi ván mới.");
+  alert("Đối thủ đã thoát! Bạn được xử thắng.");
+  if (!gameEnded) { gameEnded = true; handleElo(myColor); updateStatus(); }
 });
-
 socket.on('chat', ({ msg, sender }) => {
   const chatBox = document.getElementById('chat-messages');
   const msgDiv = document.createElement('div');
   msgDiv.className = 'msg ' + (sender === myColor ? 'msg-me' : 'msg-opponent');
-  msgDiv.textContent = msg;
-  chatBox.appendChild(msgDiv);
-  chatBox.scrollTop = chatBox.scrollHeight;
+  msgDiv.textContent = msg; chatBox.appendChild(msgDiv); chatBox.scrollTop = chatBox.scrollHeight;
 });
 
-const SYMBOLS = {
-  k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒',
-  K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵'
-};
+function updateTimers(timers, currentTurn) {
+  const format = (t) => `${Math.floor(t/60).toString().padStart(2,'0')}:${(t%60).toString().padStart(2,'0')}`;
+  const tw = document.getElementById('timer-w'), tb = document.getElementById('timer-b');
+  tw.innerText = `🔴 ${format(timers.w)}`; tb.innerText = `⚫ ${format(timers.b)}`;
+  tw.className = 'timer' + (currentTurn === 'w' ? ' active' : '') + (timers.w <= 20 ? ' danger' : '');
+  tb.className = 'timer' + (currentTurn === 'b' ? ' active' : '') + (timers.b <= 20 ? ' danger' : '');
+}
+function handleElo(winnerColor) {
+  let currentElo = parseInt(localStorage.getItem('everychess_elo')) || 1000;
+  if (winnerColor === myColor) { currentElo += 100; alert(`Chúc mừng! Bạn thắng và được +100 Elo.`); } 
+  else { currentElo -= 50; alert(`Rất tiếc! Bạn thua và bị -50 Elo.`); }
+  localStorage.setItem('everychess_elo', currentElo);
+}
 
+const SYMBOLS = { k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒', K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵' };
 function render() {
-  const board = document.getElementById('board');
-  board.innerHTML = '';
+  const board = document.getElementById('board'); board.innerHTML = '';
   const ranks = myColor === 'b' ? [9,8,7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7,8,9];
   const files = myColor === 'b' ? ['i','h','g','f','e','d','c','b','a'] : ['a','b','c','d','e','f','g','h','i'];
-  
   for (let rank of ranks) {
     for (let file of files) {
-      const sq = file + rank;
-      const p  = game.get(sq);
+      const sq = file + rank, p = game.get(sq);
       const d = document.createElement('div');
-      
-      let extraClass = '';
-      if (selected === sq) extraClass = ' sel';
-      else if (validMoves.includes(sq)) extraClass = p ? ' valid-capture' : ' valid-move';
+      let extraClass = selected === sq ? ' sel' : (validMoves.includes(sq) ? (p ? ' valid-capture' : ' valid-move') : '');
       d.className = 'sq' + extraClass;
-      
-      if (p) {
-        const pieceDiv = document.createElement('div');
-        const char = p.color === 'w' ? p.type.toUpperCase() : p.type.toLowerCase();
-        pieceDiv.textContent = SYMBOLS[char];
-        pieceDiv.className = 'piece ' + (p.color === 'w' ? 'piece-red' : 'piece-black');
-        d.appendChild(pieceDiv);
-      }
-      d.onclick = () => onClick(sq);
-      board.appendChild(d);
+      if (p) { const pd = document.createElement('div'); pd.textContent = SYMBOLS[p.color === 'w' ? p.type.toUpperCase() : p.type.toLowerCase()]; pd.className = 'piece ' + (p.color === 'w' ? 'piece-red' : 'piece-black'); d.appendChild(pd); }
+      d.onclick = () => onClick(sq); board.appendChild(d);
     }
   }
 }
-
 function onClick(sq) {
-  if (!myColor || game.game_over() || game.turn !== myColor) return;
-  
-  if (!selected) {
-    const p = game.get(sq);
-    if (p && p.color === myColor) {
-      selected = sq; validMoves = game.getValidMoves(sq);
-    }
-  } else {
+  if (!myColor || game.game_over() || game.turn !== myColor || gameEnded) return;
+  if (!selected) { const p = game.get(sq); if (p && p.color === myColor) { selected = sq; validMoves = game.getValidMoves(sq); } } 
+  else {
     if (selected === sq) { selected = null; validMoves = []; render(); return; }
     const success = game.move(selected, sq);
-    if (success) {
-      socket.emit('move', { roomId, from: selected, to: sq, fen: 'skip' });
-      updateStatus(); selected = null; validMoves = [];
-    } else {
-      const p = game.get(sq);
-      if (p && p.color === myColor) { selected = sq; validMoves = game.getValidMoves(sq); }
-      else { selected = null; validMoves = []; }
-    }
+    if (success) { socket.emit('move', { roomId, from: selected, to: sq, fen: 'skip' }); updateStatus(); selected = null; validMoves = []; } 
+    else { const p = game.get(sq); if (p && p.color === myColor) { selected = sq; validMoves = game.getValidMoves(sq); } else { selected = null; validMoves = []; } }
   }
   render();
 }
-
-function updateStatus() {
-  let colorName = myColor === 'w' ? 'Đỏ 🔴' : 'Đen ⚫';
-  setStatus(`Bạn là ${colorName} | Lượt: ${game.turn === 'w' ? 'Đỏ' : 'Đen'}`);
-}
+function updateStatus() { let cn = myColor === 'w' ? 'Đỏ 🔴' : 'Đen ⚫'; setStatus(`Bạn là ${cn} | Lượt: ${game.turn === 'w' ? 'Đỏ' : 'Đen'}`); }
 function setStatus(t){ document.getElementById('status').textContent = t; }
-function newGame(){ socket.emit('new-game', { roomId }); }
-
-function sendChat() {
-  const input = document.getElementById('chat-input');
-  if (input.value.trim() === '') return;
-  socket.emit('chat', { roomId, msg: input.value.trim(), sender: myColor });
-  input.value = '';
-}
+function newGame(){ location.reload(); }
+function sendChat() { const input = document.getElementById('chat-input'); if (input.value.trim() === '') return; socket.emit('chat', { roomId, msg: input.value.trim(), sender: myColor }); input.value = ''; }
 function handleChatEnter(e) { if (e.key === 'Enter') sendChat(); }
 
 updateStatus(); render();

@@ -2,13 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EveryChess - Đấu trường cờ</title>
 <style>
-  body { font-family: sans-serif; background: #1a1a1a; color: #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-  h1 { color: #e6c28f; font-size: 40px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(230,194,143,0.5); }
-  p.subtitle { color: #aaa; margin-bottom: 40px; }
+  body { font-family: sans-serif; background: #1a1a1a; color: #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box;}
+  h1 { color: #e6c28f; font-size: 40px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(230,194,143,0.5); text-align: center;}
+  p.subtitle { color: #aaa; margin-bottom: 20px; text-align: center;}
   
-  .menu-container { display: flex; gap: 30px; }
+  .profile { background: #333; padding: 15px 30px; border-radius: 8px; margin-bottom: 30px; text-align: center; border: 1px solid #555; }
+  .profile span { color: #ffd700; font-weight: bold; font-size: 20px; }
+
+  .menu-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
   .game-card { background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 30px; width: 250px; text-align: center; transition: 0.3s; }
   .game-card:hover { border-color: #e6c28f; transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
   .game-card h2 { color: #fff; margin-top: 0; }
@@ -21,7 +25,7 @@
   .btn-quick:hover { background: #1976d2; }
   
   .join-area { display: flex; margin-top: 10px; }
-  .join-area input { flex: 1; padding: 10px; border-radius: 6px 0 0 6px; border: 1px solid #444; background: #111; color: #fff; outline: none; text-align: center; font-size: 16px; letter-spacing: 2px;}
+  .join-area input { flex: 1; padding: 10px; border-radius: 6px 0 0 6px; border: 1px solid #444; background: #111; color: #fff; outline: none; text-align: center; font-size: 16px; letter-spacing: 2px; width: 100px;}
   .join-area button { width: auto; margin-top: 0; border-radius: 0 6px 6px 0; background: #ff9800; color: white; }
   .join-area button:hover { background: #f57c00; }
   
@@ -33,8 +37,12 @@
 <h1>EveryChess</h1>
 <p class="subtitle">Đấu trường cờ trực tuyến</p>
 
+<div class="profile">
+  Xin chào, <strong id="player-name">Người chơi ẩn danh</strong> <br>
+  Điểm Elo hiện tại: <span id="player-elo">1000</span>
+</div>
+
 <div class="menu-container">
-  <!-- CỜ VUA -->
   <div class="game-card">
     <div class="icon">♔</div>
     <h2>Cờ Vua</h2>
@@ -46,7 +54,6 @@
     </div>
   </div>
 
-  <!-- CỜ TƯỚNG -->
   <div class="game-card">
     <div class="icon">帥</div>
     <h2>Cờ Tướng</h2>
@@ -63,6 +70,17 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
+  // Khởi tạo Elo và Tên nếu chưa có
+  let myElo = parseInt(localStorage.getItem('everychess_elo')) || 1000;
+  let myName = localStorage.getItem('everychess_name');
+  if (!myName) {
+    myName = prompt("Nhập tên hiển thị của bạn:", "Kỳ thủ " + Math.floor(Math.random()*1000));
+    if(!myName) myName = "Kỳ thủ ẩn danh";
+    localStorage.setItem('everychess_name', myName);
+  }
+  document.getElementById('player-name').innerText = myName;
+  document.getElementById('player-elo').innerText = myElo;
+
   const socket = io();
 
   function showToast(msg) {
@@ -72,13 +90,11 @@
     setTimeout(() => t.style.display = 'none', 3000);
   }
 
-  // Lắng nghe mã phòng từ server trả về
   socket.on('room-ready', ({ roomId }) => {
     showToast(`Đang vào phòng ${roomId}...`);
-    // Lấy tên game từ URL hoặc từ biến toàn cục (ở đây mình lưu tạm)
     const game = sessionStorage.getItem('currentGame');
     setTimeout(() => {
-      window.location.href = `/${game}.html?room=${roomId}`;
+      window.location.href = `/${game}.html?room=${roomId}&elo=${myElo}`;
     }, 1000);
   });
 
@@ -89,8 +105,8 @@
 
   function quickMatch(game) {
     sessionStorage.setItem('currentGame', game);
-    showToast("Đang tìm đối thủ...");
-    socket.emit('quick-match', { game });
+    showToast("Đang tìm đối thủ ngang tầm...");
+    socket.emit('quick-match', { game, elo: myElo });
   }
 
   function joinRoom(game) {
@@ -99,7 +115,7 @@
       showToast("Mã phòng phải có đúng 5 chữ số!");
       return;
     }
-    window.location.href = `/${game}.html?room=${code}`;
+    window.location.href = `/${game}.html?room=${code}&elo=${myElo}`;
   }
 </script>
 </body>

@@ -2,37 +2,82 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>Cờ vua online</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cờ Vua Online</title>
 <style>
-.piece-w { color: #fff; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
-  .piece-b { color: #000; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
-  body { font-family: sans-serif; background:#222; color:#eee;
-         display:flex; flex-direction:column; align-items:center; padding:20px; }
-  #board { display:grid; grid-template-columns:repeat(8,60px);
-           grid-template-rows:repeat(8,60px); border:2px solid #888; }
-  .sq { display:flex; align-items:center; justify-content:center;
-        font-size:42px; cursor:pointer; user-select:none; }
+  body { font-family: sans-serif; background:#222; color:#eee; margin:0; display:flex; justify-content:center; align-items:flex-start; padding:20px; gap: 20px;}
+  .game-area { display:flex; flex-direction:column; align-items:center; }
+  h2 { color: #e6c28f; margin: 0 0 10px 0; }
+  #status { margin:10px; font-size:18px; font-weight: bold; color: #e6c28f; text-align: center;}
+  
+  .timer-bar { display: flex; justify-content: space-between; width: 100%; margin-bottom: 10px; font-size: 20px; font-weight: bold;}
+  .timer { background: #333; padding: 5px 15px; border-radius: 5px; border: 1px solid #555;}
+  .timer.active { border-color: #4caf50; color: #4caf50; }
+  .timer.danger { border-color: #f44336; color: #f44336; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0.5; } }
+
+  #board { display:grid; grid-template-columns:repeat(8,60px); grid-template-rows:repeat(8,60px); border:2px solid #888; background: #fff;}
+  .sq { display:flex; align-items:center; justify-content:center; font-size:42px; cursor:pointer; user-select:none; }
   .light{background:#f0d9b5;} .dark{background:#b58863;}
   .sel  {box-shadow: inset 0 0 0 4px yellow;}
-  #status{ margin:12px; font-size:18px; }
+  .piece-w { color: #fff; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+  .piece-b { color: #000; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
+  button { margin-top: 15px; padding: 10px 20px; font-size: 16px; cursor: pointer; background: #e6c28f; color: #2c1e16; border: none; border-radius: 4px; font-weight: bold; }
+
+  #chat-container { width: 300px; height: 550px; background: #333; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+  #chat-header { background: #444; color: #e6c28f; padding: 15px; font-weight: bold; text-align: center; }
+  #chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; word-wrap: break-word; }
+  .msg-me { background: #e6c28f; color: #2c1e16; align-self: flex-end; border-bottom-right-radius: 0; }
+  .msg-opponent { background: #555; color: #fff; align-self: flex-start; border-bottom-left-radius: 0; }
+  #chat-input-area { display: flex; padding: 10px; background: #222; }
+  #chat-input { flex: 1; padding: 10px; border: none; border-radius: 4px; outline: none; }
+  #chat-send { margin-left: 10px; padding: 10px 15px; margin-top: 0; }
+
+  @media (max-width: 900px) {
+    body { flex-direction: column; align-items: center; padding: 10px; }
+    .game-area { width: 100%; align-items: center; }
+    #board { zoom: 0.65; }
+    #chat-container { width: 95%; height: 300px; margin-top: 10px; }
+  }
 </style>
 </head>
 <body>
-<h2>Cờ vua online</h2>
-<div id="status">Đang kết nối...</div>
-<div id="board"></div>
-<button onclick="newGame()">Ván mới</button>
+
+<div class="game-area">
+  <h2 id="game-title">Cờ Vua Online</h2>
+  <div class="timer-bar">
+    <div id="timer-b" class="timer">⚫ 05:00</div>
+    <div id="timer-w" class="timer">⚪ 05:00</div>
+  </div>
+  <div id="status">Đang kết nối...</div>
+  <div id="board"></div>
+  <button onclick="newGame()">Ván mới</button>
+</div>
+
+<div id="chat-container">
+  <div id="chat-header">💬 Trò chuyện</div>
+  <div id="chat-messages"></div>
+  <div id="chat-input-area">
+    <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." onkeypress="handleChatEnter(event)">
+    <button id="chat-send" onclick="sendChat()">Gửi</button>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const roomId = new URLSearchParams(location.search).get('room') || 'default';
-document.querySelector('h2').innerText = `Cờ Vua - Phòng: ${roomId}`;
+const urlParams = new URLSearchParams(location.search);
+const roomId = urlParams.get('room') || 'default';
+let myElo = parseInt(urlParams.get('elo')) || 1000;
+let myName = localStorage.getItem('everychess_name') || 'Kỳ thủ';
+
+document.getElementById('game-title').innerText = `Cờ Vua - Phòng: ${roomId}`;
 const game = new Chess();
 const socket = io();
-let myColor = null, selected = null;
+let myColor = null, selected = null, gameEnded = false;
 
-socket.emit('join', { roomId, game: 'chess' });
+socket.emit('join', { roomId, game: 'chess', elo: myElo });
 
 socket.on('joined', ({ color, fen }) => {
   myColor = color;
@@ -40,28 +85,80 @@ socket.on('joined', ({ color, fen }) => {
   setStatus(`Bạn là ${color === 'w' ? 'Trắng ♔' : 'Đen ♚'}. Chờ đối thủ...`);
   render();
 });
-socket.on('start', ({ fen }) => {
-  if (fen) game.load(fen);
-  updateStatus(); render();
-});
-socket.on('move', ({ from, to, promotion }) => {
-  game.move({ from, to, promotion });
-  updateStatus(); render();
-});
-socket.on('new-game', () => {
-  game.reset(); selected = null;
-  updateStatus(); render();
-});
-socket.on('full', () => setStatus('Phòng đã đầy!'));
 
-const SYMBOLS = {p:'♟',r:'♜',n:'♞',b:'♝',q:'♛',k:'♚',
-                 P:'♙',R:'♖',N:'♘',B:'♗',Q:'♕',K:'♔'};
+socket.on('start', ({ fen, timers, elos }) => {
+  if (fen) game.load(fen);
+  document.getElementById('status').innerText = `Trận đấu bắt đầu! (Elo: Bạn ${elos[myColor]} - Địch ${elos[myColor === 'w' ? 'b' : 'w']})`;
+  updateTimers(timers, 'w');
+  render();
+});
+
+socket.on('timer-tick', ({ timers, turn }) => {
+  updateTimers(timers, turn);
+});
+
+socket.on('move', ({ from, to, promotion, fen }) => {
+  game.move({ from, to, promotion });
+  if(fen) game.load(fen);
+  updateStatus(); render();
+});
+
+socket.on('game-over', ({ winner, reason }) => {
+  gameEnded = true;
+  if (reason === 'timeout') {
+    alert(`Hết giờ! ${winner === 'w' ? 'Trắng' : 'Đen'} thắng.`);
+  }
+  handleElo(winner);
+  updateStatus(); render();
+});
+
+socket.on('opponent-left', () => {
+  alert("Đối thủ đã thoát khỏi phòng! Bạn được xử thắng.");
+  if (!gameEnded) {
+    gameEnded = true;
+    handleElo(myColor); // Thắng do địch thoát
+    updateStatus();
+  }
+});
+
+socket.on('chat', ({ msg, sender }) => {
+  const chatBox = document.getElementById('chat-messages');
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'msg ' + (sender === myColor ? 'msg-me' : 'msg-opponent');
+  msgDiv.textContent = msg;
+  chatBox.appendChild(msgDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+});
+
+function updateTimers(timers, currentTurn) {
+  const format = (t) => `${Math.floor(t/60).toString().padStart(2,'0')}:${(t%60).toString().padStart(2,'0')}`;
+  const tw = document.getElementById('timer-w');
+  const tb = document.getElementById('timer-b');
+  
+  tw.innerText = `⚪ ${format(timers.w)}`;
+  tb.innerText = `⚫ ${format(timers.b)}`;
+  
+  tw.className = 'timer' + (currentTurn === 'w' ? ' active' : '') + (timers.w <= 20 ? ' danger' : '');
+  tb.className = 'timer' + (currentTurn === 'b' ? ' active' : '') + (timers.b <= 20 ? ' danger' : '');
+}
+
+function handleElo(winnerColor) {
+  let currentElo = parseInt(localStorage.getItem('everychess_elo')) || 1000;
+  if (winnerColor === myColor) {
+    currentElo += 100; // Thắng +100
+    alert(`Chúc mừng! Bạn thắng và được +100 Elo.`);
+  } else {
+    currentElo -= 50; // Thua -50
+    alert(`Rất tiếc! Bạn thua và bị -50 Elo.`);
+  }
+  localStorage.setItem('everychess_elo', currentElo);
+}
+
+const SYMBOLS = {p:'♟',r:'♜',n:'♞',b:'♝',q:'♛',k:'♚', P:'♙',R:'♖',N:'♘',B:'♗',Q:'♕',K:'♔'};
 
 function render() {
   const board = document.getElementById('board');
   board.innerHTML = '';
-  
-  // Tự động lật bàn cờ nếu là quân Đen
   const ranks = myColor === 'b' ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
   const files = myColor === 'b' ? ['h','g','f','e','d','c','b','a'] : ['a','b','c','d','e','f','g','h'];
   
@@ -69,19 +166,15 @@ function render() {
     for (let file of files) {
       const sq = file + rank;
       const p  = game.get(sq);
-      // Ô sáng/tối dựa trên tọa độ thực tế
       const isLight = (file.charCodeAt(0) + rank) % 2 !== 0;
       
       const d = document.createElement('div');
-      d.className = 'sq ' + (isLight ? 'light' : 'dark')
-                  + (selected === sq ? ' sel' : '');
+      d.className = 'sq ' + (isLight ? 'light' : 'dark') + (selected === sq ? ' sel' : '');
       
       if (p) {
-        // Luôn dùng ký tự quân Đen (đậm) cho cả 2 bên, sau đó dùng CSS tô màu
-        d.textContent = SYMBOLS[p.type.toLowerCase()];
+        d.textContent = SYMBOLS[p.color === 'w' ? p.type.toUpperCase() : p.type.toLowerCase()];
         d.className += p.color === 'w' ? ' piece-w' : ' piece-b';
       }
-      
       d.onclick = () => onClick(sq);
       board.appendChild(d);
     }
@@ -89,7 +182,8 @@ function render() {
 }
 
 function onClick(sq) {
-  if (!myColor || game.game_over() || game.turn() !== myColor) return;
+  if (!myColor || game.game_over() || game.turn() !== myColor || gameEnded) return;
+  
   if (!selected) {
     const p = game.get(sq);
     if (p && p.color === myColor) selected = sq;
@@ -98,6 +192,7 @@ function onClick(sq) {
     if (game.move(move)) {
       socket.emit('move', { roomId, ...move, fen: game.fen() });
       updateStatus();
+      if (game.in_checkmate() || game.in_draw()) socket.emit('game-ended', { roomId, winner: game.in_checkmate() ? myColor : 'draw' });
     } else {
       const p = game.get(sq);
       if (p && p.color === myColor) selected = sq;
@@ -109,19 +204,22 @@ function onClick(sq) {
 
 function updateStatus() {
   let colorName = myColor === 'w' ? 'Trắng ♔' : 'Đen ♚';
-  if (game.in_checkmate())
-    setStatus(`Bạn là ${colorName} | Chiếu bí! ${game.turn() === 'w' ? 'Đen' : 'Trắng'} thắng 🏆`);
+  if (game.in_checkmate()) setStatus(`Bạn là ${colorName} | Chiếu bí! ${game.turn() === 'w' ? 'Đen' : 'Trắng'} thắng 🏆`);
   else if (game.in_draw()) setStatus(`Bạn là ${colorName} | Hòa 🤝`);
   else setStatus(`Bạn là ${colorName} | Lượt: ${game.turn() === 'w' ? 'Trắng' : 'Đen'}`);
 }
 function setStatus(t){ document.getElementById('status').textContent = t; }
-function newGame(){
-  game.reset(); selected = null;
-  socket.emit('new-game', { roomId });
-  updateStatus(); render();
-}
+function newGame(){ location.reload(); }
 
-updateStatus(); render();
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  if (input.value.trim() === '') return;
+  socket.emit('chat', { roomId, msg: input.value.trim(), sender: myColor });
+  input.value = '';
+}
+function handleChatEnter(e) { if (e.key === 'Enter') sendChat(); }
+
+render();
 </script>
 </body>
 </html>
