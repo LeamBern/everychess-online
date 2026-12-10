@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>EveryChess - Đấu trường cờ</title>
+<style>
+  body { font-family: sans-serif; background: #1a1a1a; color: #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+  h1 { color: #e6c28f; font-size: 40px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(230,194,143,0.5); }
+  p.subtitle { color: #aaa; margin-bottom: 40px; }
+  
+  .menu-container { display: flex; gap: 30px; }
+  .game-card { background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 30px; width: 250px; text-align: center; transition: 0.3s; }
+  .game-card:hover { border-color: #e6c28f; transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+  .game-card h2 { color: #fff; margin-top: 0; }
+  .icon { font-size: 50px; margin-bottom: 10px; }
+  
+  button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  .btn-create { background: #4caf50; color: white; }
+  .btn-create:hover { background: #45a049; }
+  .btn-quick { background: #2196f3; color: white; }
+  .btn-quick:hover { background: #1976d2; }
+  
+  .join-area { display: flex; margin-top: 10px; }
+  .join-area input { flex: 1; padding: 10px; border-radius: 6px 0 0 6px; border: 1px solid #444; background: #111; color: #fff; outline: none; text-align: center; font-size: 16px; letter-spacing: 2px;}
+  .join-area button { width: auto; margin-top: 0; border-radius: 0 6px 6px 0; background: #ff9800; color: white; }
+  .join-area button:hover { background: #f57c00; }
+  
+  #toast { position: fixed; bottom: 20px; background: #333; color: #fff; padding: 15px 30px; border-radius: 8px; font-weight: bold; display: none; border-left: 5px solid #e6c28f;}
+</style>
+</head>
+<body>
+
+<h1>EveryChess</h1>
+<p class="subtitle">Đấu trường cờ trực tuyến</p>
+
+<div class="menu-container">
+  <!-- CỜ VUA -->
+  <div class="game-card">
+    <div class="icon">♔</div>
+    <h2>Cờ Vua</h2>
+    <button class="btn-create" onclick="createRoom('chess')">Tạo phòng (Private)</button>
+    <button class="btn-quick" onclick="quickMatch('chess')">Ghép trận ngẫu nhiên</button>
+    <div class="join-area">
+      <input type="text" id="chess-code" placeholder="Mã 5 số" maxlength="5">
+      <button onclick="joinRoom('chess')">Vào</button>
+    </div>
+  </div>
+
+  <!-- CỜ TƯỚNG -->
+  <div class="game-card">
+    <div class="icon">帥</div>
+    <h2>Cờ Tướng</h2>
+    <button class="btn-create" onclick="createRoom('xiangqi')">Tạo phòng (Private)</button>
+    <button class="btn-quick" onclick="quickMatch('xiangqi')">Ghép trận ngẫu nhiên</button>
+    <div class="join-area">
+      <input type="text" id="xiangqi-code" placeholder="Mã 5 số" maxlength="5">
+      <button onclick="joinRoom('xiangqi')">Vào</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Thông báo</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+  }
+
+  // Lắng nghe mã phòng từ server trả về
+  socket.on('room-ready', ({ roomId }) => {
+    showToast(`Đang vào phòng ${roomId}...`);
+    // Lấy tên game từ URL hoặc từ biến toàn cục (ở đây mình lưu tạm)
+    const game = sessionStorage.getItem('currentGame');
+    setTimeout(() => {
+      window.location.href = `/${game}.html?room=${roomId}`;
+    }, 1000);
+  });
+
+  function createRoom(game) {
+    sessionStorage.setItem('currentGame', game);
+    socket.emit('create-room', { game });
+  }
+
+  function quickMatch(game) {
+    sessionStorage.setItem('currentGame', game);
+    showToast("Đang tìm đối thủ...");
+    socket.emit('quick-match', { game });
+  }
+
+  function joinRoom(game) {
+    const code = document.getElementById(game + '-code').value.trim();
+    if (code.length !== 5) {
+      showToast("Mã phòng phải có đúng 5 chữ số!");
+      return;
+    }
+    window.location.href = `/${game}.html?room=${code}`;
+  }
+</script>
+</body>
+</html>

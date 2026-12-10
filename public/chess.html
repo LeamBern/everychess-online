@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Cờ vua online</title>
+<style>
+.piece-w { color: #fff; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+  .piece-b { color: #000; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
+  body { font-family: sans-serif; background:#222; color:#eee;
+         display:flex; flex-direction:column; align-items:center; padding:20px; }
+  #board { display:grid; grid-template-columns:repeat(8,60px);
+           grid-template-rows:repeat(8,60px); border:2px solid #888; }
+  .sq { display:flex; align-items:center; justify-content:center;
+        font-size:42px; cursor:pointer; user-select:none; }
+  .light{background:#f0d9b5;} .dark{background:#b58863;}
+  .sel  {box-shadow: inset 0 0 0 4px yellow;}
+  #status{ margin:12px; font-size:18px; }
+</style>
+</head>
+<body>
+<h2>Cờ vua online</h2>
+<div id="status">Đang kết nối...</div>
+<div id="board"></div>
+<button onclick="newGame()">Ván mới</button>
+
+<script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const roomId = new URLSearchParams(location.search).get('room') || 'default';
+document.querySelector('h2').innerText = `Cờ Vua - Phòng: ${roomId}`;
+const game = new Chess();
+const socket = io();
+let myColor = null, selected = null;
+
+socket.emit('join', { roomId, game: 'chess' });
+
+socket.on('joined', ({ color, fen }) => {
+  myColor = color;
+  if (fen) game.load(fen);
+  setStatus(`Bạn là ${color === 'w' ? 'Trắng ♔' : 'Đen ♚'}. Chờ đối thủ...`);
+  render();
+});
+socket.on('start', ({ fen }) => {
+  if (fen) game.load(fen);
+  updateStatus(); render();
+});
+socket.on('move', ({ from, to, promotion }) => {
+  game.move({ from, to, promotion });
+  updateStatus(); render();
+});
+socket.on('new-game', () => {
+  game.reset(); selected = null;
+  updateStatus(); render();
+});
+socket.on('full', () => setStatus('Phòng đã đầy!'));
+
+const SYMBOLS = {p:'♟',r:'♜',n:'♞',b:'♝',q:'♛',k:'♚',
+                 P:'♙',R:'♖',N:'♘',B:'♗',Q:'♕',K:'♔'};
+
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  
+  // Tự động lật bàn cờ nếu là quân Đen
+  const ranks = myColor === 'b' ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
+  const files = myColor === 'b' ? ['h','g','f','e','d','c','b','a'] : ['a','b','c','d','e','f','g','h'];
+  
+  for (let rank of ranks) {
+    for (let file of files) {
+      const sq = file + rank;
+      const p  = game.get(sq);
+      // Ô sáng/tối dựa trên tọa độ thực tế
+      const isLight = (file.charCodeAt(0) + rank) % 2 !== 0;
+      
+      const d = document.createElement('div');
+      d.className = 'sq ' + (isLight ? 'light' : 'dark')
+                  + (selected === sq ? ' sel' : '');
+      
+      if (p) {
+        // Luôn dùng ký tự quân Đen (đậm) cho cả 2 bên, sau đó dùng CSS tô màu
+        d.textContent = SYMBOLS[p.type.toLowerCase()];
+        d.className += p.color === 'w' ? ' piece-w' : ' piece-b';
+      }
+      
+      d.onclick = () => onClick(sq);
+      board.appendChild(d);
+    }
+  }
+}
+
+function onClick(sq) {
+  if (!myColor || game.game_over() || game.turn() !== myColor) return;
+  if (!selected) {
+    const p = game.get(sq);
+    if (p && p.color === myColor) selected = sq;
+  } else {
+    const move = { from: selected, to: sq, promotion: 'q' };
+    if (game.move(move)) {
+      socket.emit('move', { roomId, ...move, fen: game.fen() });
+      updateStatus();
+    } else {
+      const p = game.get(sq);
+      if (p && p.color === myColor) selected = sq;
+    }
+    selected = null;
+  }
+  render();
+}
+
+function updateStatus() {
+  let colorName = myColor === 'w' ? 'Trắng ♔' : 'Đen ♚';
+  if (game.in_checkmate())
+    setStatus(`Bạn là ${colorName} | Chiếu bí! ${game.turn() === 'w' ? 'Đen' : 'Trắng'} thắng 🏆`);
+  else if (game.in_draw()) setStatus(`Bạn là ${colorName} | Hòa 🤝`);
+  else setStatus(`Bạn là ${colorName} | Lượt: ${game.turn() === 'w' ? 'Trắng' : 'Đen'}`);
+}
+function setStatus(t){ document.getElementById('status').textContent = t; }
+function newGame(){
+  game.reset(); selected = null;
+  socket.emit('new-game', { roomId });
+  updateStatus(); render();
+}
+
+updateStatus(); render();
+</script>
+</body>
+</html>
