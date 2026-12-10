@@ -20,20 +20,9 @@
   .sq { display:flex; align-items:center; justify-content:center; font-size:42px; cursor:pointer; user-select:none; position: relative;}
   .light{background:#f0d9b5;} .dark{background:#b58863;}
   .sel  {box-shadow: inset 0 0 0 4px yellow;}
-
-  /* Highlight nước vừa đi (màu vàng nhạt) */
   .last-move { background-color: rgba(255, 255, 0, 0.4) !important; }
-
-  /* Chấm tròn gợi ý nước đi */
-  .valid-move::after {
-      content: ''; position: absolute; width: 20px; height: 20px;
-      background: rgba(0, 0, 0, 0.15); border-radius: 50%;
-  }
-  /* Vòng tròn gợi ý ăn quân */
-  .valid-capture::after {
-      content: ''; position: absolute; width: 54px; height: 54px;
-      border: 5px solid rgba(0, 0, 0, 0.15); border-radius: 50%; box-sizing: border-box;
-  }
+  .valid-move::after { content: ''; position: absolute; width: 20px; height: 20px; background: rgba(0, 0, 0, 0.15); border-radius: 50%; }
+  .valid-capture::after { content: ''; position: absolute; width: 54px; height: 54px; border: 5px solid rgba(0, 0, 0, 0.15); border-radius: 50%; box-sizing: border-box; }
 
   .piece-w { color: #fff; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
   .piece-b { color: #000; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
@@ -58,6 +47,11 @@
 </style>
 </head>
 <body>
+
+<!-- Âm thanh Cờ Vua -->
+<audio id="sound-move" src="https://lichess1.org/assets/sound/standard/Move.mp3" preload="auto"></audio>
+<audio id="sound-capture" src="https://lichess1.org/assets/sound/standard/Capture.mp3" preload="auto"></audio>
+<audio id="sound-check" src="https://lichess1.org/assets/sound/standard/Check.mp3" preload="auto"></audio>
 
 <div class="game-area">
   <h2 id="game-title">Cờ Vua Online</h2>
@@ -85,14 +79,20 @@
 const urlParams = new URLSearchParams(location.search);
 const roomId = urlParams.get('room') || 'default';
 let myElo = parseInt(urlParams.get('elo')) || 1000;
-let myName = localStorage.getItem('everychess_name') || 'Kỳ thủ';
 
 document.getElementById('game-title').innerText = `Cờ Vua - Phòng: ${roomId}`;
 const game = new Chess();
 const socket = io();
 let myColor = null, selected = null, gameEnded = false;
-let validMoves = [];     // Mảng chứa các nước đi hợp lệ
-let lastMove = null;     // Lưu nước đi vừa thực hiện { from, to }
+let validMoves = [], lastMove = null;
+
+function playSound(type) {
+  const audio = document.getElementById('sound-' + type);
+  if (audio) {
+    audio.currentTime = 0;
+    audio.play().catch(e => console.log("Chờ người dùng click để bật âm thanh"));
+  }
+}
 
 socket.emit('join', { roomId, game: 'chess', elo: myElo });
 
@@ -110,33 +110,33 @@ socket.on('start', ({ fen, timers, elos }) => {
   render();
 });
 
-socket.on('timer-tick', ({ timers, turn }) => {
-  updateTimers(timers, turn);
-});
+socket.on('timer-tick', ({ timers, turn }) => { updateTimers(timers, turn); });
 
 socket.on('move', ({ from, to, promotion, fen }) => {
-  game.move({ from, to, promotion });
+  const moveObj = game.move({ from, to, promotion });
   if(fen) game.load(fen);
-  lastMove = { from, to }; // Cập nhật nước đi của đối thủ
+  lastMove = { from, to };
+  
+  // Phát âm thanh khi đối thủ đi
+  if (moveObj) {
+    if (game.in_check()) playSound('check');
+    else if (moveObj.captured) playSound('capture');
+    else playSound('move');
+  }
+  
   updateStatus(); render();
 });
 
 socket.on('game-over', ({ winner, reason }) => {
   gameEnded = true;
-  if (reason === 'timeout') {
-    alert(`Hết giờ! ${winner === 'w' ? 'Trắng' : 'Đen'} thắng.`);
-  }
+  if (reason === 'timeout') alert(`Hết giờ! ${winner === 'w' ? 'Trắng' : 'Đen'} thắng.`);
   handleElo(winner);
   updateStatus(); render();
 });
 
 socket.on('opponent-left', () => {
   alert("Đối thủ đã thoát khỏi phòng! Bạn được xử thắng.");
-  if (!gameEnded) {
-    gameEnded = true;
-    handleElo(myColor); 
-    updateStatus();
-  }
+  if (!gameEnded) { gameEnded = true; handleElo(myColor); updateStatus(); }
 });
 
 socket.on('chat', ({ msg, sender }) => {
@@ -150,25 +150,16 @@ socket.on('chat', ({ msg, sender }) => {
 
 function updateTimers(timers, currentTurn) {
   const format = (t) => `${Math.floor(t/60).toString().padStart(2,'0')}:${(t%60).toString().padStart(2,'0')}`;
-  const tw = document.getElementById('timer-w');
-  const tb = document.getElementById('timer-b');
-  
-  tw.innerText = `⚪ ${format(timers.w)}`;
-  tb.innerText = `⚫ ${format(timers.b)}`;
-  
+  const tw = document.getElementById('timer-w'), tb = document.getElementById('timer-b');
+  tw.innerText = `⚪ ${format(timers.w)}`; tb.innerText = `⚫ ${format(timers.b)}`;
   tw.className = 'timer' + (currentTurn === 'w' ? ' active' : '') + (timers.w <= 20 ? ' danger' : '');
   tb.className = 'timer' + (currentTurn === 'b' ? ' active' : '') + (timers.b <= 20 ? ' danger' : '');
 }
 
 function handleElo(winnerColor) {
   let currentElo = parseInt(localStorage.getItem('elo_chess')) || 1000;
-  if (winnerColor === myColor) {
-    currentElo += 100;
-    alert(`Chúc mừng! Bạn thắng và được +100 Elo Cờ Vua.`);
-  } else {
-    currentElo -= 50;
-    alert(`Rất tiếc! Bạn thua và bị -50 Elo Cờ Vua.`);
-  }
+  if (winnerColor === myColor) { currentElo += 100; alert(`Chúc mừng! Bạn thắng và được +100 Elo Cờ Vua.`); } 
+  else { currentElo -= 50; alert(`Rất tiếc! Bạn thua và bị -50 Elo Cờ Vua.`); }
   localStorage.setItem('elo_chess', currentElo);
 }
 
@@ -188,20 +179,11 @@ function render() {
       
       const d = document.createElement('div');
       let classes = 'sq ' + (isLight ? 'light' : 'dark');
-      
-      // Đánh dấu ô đang chọn
       if (selected === sq) classes += ' sel';
-      
-      // Đánh dấu nước đi vừa rồi (từ đâu đến đâu)
       if (lastMove && (lastMove.from === sq || lastMove.to === sq)) classes += ' last-move';
-      
-      // Đánh dấu các nước đi hợp lệ
-      if (validMoves.includes(sq)) {
-        classes += p ? ' valid-capture' : ' valid-move';
-      }
+      if (validMoves.includes(sq)) classes += p ? ' valid-capture' : ' valid-move';
 
       d.className = classes;
-      
       if (p) {
         d.textContent = SYMBOLS[p.color === 'w' ? p.type.toUpperCase() : p.type.toLowerCase()];
         d.className += p.color === 'w' ? ' piece-w' : ' piece-b';
@@ -219,9 +201,7 @@ function onClick(sq) {
     const p = game.get(sq);
     if (p && p.color === myColor) {
       selected = sq;
-      // Lấy tất cả nước đi hợp lệ của quân này
-      const moves = game.moves({ square: sq, verbose: true });
-      validMoves = moves.map(m => m.to);
+      validMoves = game.moves({ square: sq, verbose: true }).map(m => m.to);
     }
   } else {
     if (selected === sq) { selected = null; validMoves = []; render(); return; }
@@ -231,12 +211,16 @@ function onClick(sq) {
     
     if (moveObj) {
       socket.emit('move', { roomId, ...move, fen: game.fen() });
-      lastMove = { from: moveObj.from, to: moveObj.to }; // Cập nhật nước đi của mình
-      updateStatus();
-      selected = null; 
-      validMoves = [];
+      lastMove = { from: moveObj.from, to: moveObj.to };
       
-      // Kiểm tra kết thúc game
+      // Phát âm thanh khi mình đi
+      if (game.in_check()) playSound('check');
+      else if (moveObj.captured) playSound('capture');
+      else playSound('move');
+
+      updateStatus();
+      selected = null; validMoves = [];
+      
       if (game.in_checkmate() || game.in_draw()) {
           socket.emit('game-ended', { roomId, winner: game.in_checkmate() ? myColor : 'draw' });
       }
@@ -244,12 +228,8 @@ function onClick(sq) {
       const p = game.get(sq);
       if (p && p.color === myColor) {
         selected = sq;
-        const moves = game.moves({ square: sq, verbose: true });
-        validMoves = moves.map(m => m.to);
-      } else {
-        selected = null; 
-        validMoves = [];
-      }
+        validMoves = game.moves({ square: sq, verbose: true }).map(m => m.to);
+      } else { selected = null; validMoves = []; }
     }
   }
   render();
@@ -263,13 +243,7 @@ function updateStatus() {
 }
 function setStatus(t){ document.getElementById('status').textContent = t; }
 function newGame(){ location.reload(); }
-
-function sendChat() {
-  const input = document.getElementById('chat-input');
-  if (input.value.trim() === '') return;
-  socket.emit('chat', { roomId, msg: input.value.trim(), sender: myColor });
-  input.value = '';
-}
+function sendChat() { const input = document.getElementById('chat-input'); if (input.value.trim() === '') return; socket.emit('chat', { roomId, msg: input.value.trim(), sender: myColor }); input.value = ''; }
 function handleChatEnter(e) { if (e.key === 'Enter') sendChat(); }
 
 render();

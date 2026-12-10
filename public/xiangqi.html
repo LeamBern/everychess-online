@@ -72,6 +72,59 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
+// HỆ THỐNG ÂM THANH GÕ GỖ (WEB AUDIO API)
+let audioCtx;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playWoodSound(type) {
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  const now = audioCtx.currentTime;
+
+  if (type === 'move') {
+    // Tiếng "lộc cộc" (1 tiếng gõ nhẹ, âm vực trung bình)
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(600, now);
+    osc.frequency.exponentialRampToValueAtTime(150, now + 0.1);
+    gain.gain.setValueAtTime(0.6, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } else if (type === 'capture') {
+    // Tiếng "cạch" (2 tiếng gõ mạnh dồn dập)
+    osc.type = 'square';
+    
+    // Tiếng 1
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(100, now + 0.08);
+    gain.gain.setValueAtTime(0.8, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+    
+    // Tiếng 2 (dội lại)
+    const osc2 = audioCtx.createOscillator();
+    const gain2 = audioCtx.createGain();
+    osc2.connect(gain2);
+    gain2.connect(audioCtx.destination);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(500, now + 0.05);
+    osc2.frequency.exponentialRampToValueAtTime(150, now + 0.15);
+    gain2.gain.setValueAtTime(0.5, now + 0.05);
+    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    
+    osc.start(now);
+    osc.stop(now + 0.08);
+    osc2.start(now + 0.05);
+    osc2.stop(now + 0.15);
+  }
+}
+
 // BỘ NÃO CỜ TƯỚNG
 class XiangqiMini {
   constructor() { this.reset(); }
@@ -145,7 +198,16 @@ socket.on('start', ({ timers, elos }) => {
   updateTimers(timers, 'w'); render();
 });
 socket.on('timer-tick', ({ timers, turn }) => { updateTimers(timers, turn); });
-socket.on('move', ({ from, to }) => { game.move(from, to); updateStatus(); render(); });
+socket.on('move', ({ from, to }) => { 
+  const isCapture = game.get(to) !== null; // Kiểm tra xem đích đến có quân không
+  game.move(from, to); 
+  
+  // Phát âm thanh khi đối thủ đi
+  if (isCapture) playWoodSound('capture');
+  else playWoodSound('move');
+
+  updateStatus(); render(); 
+});
 socket.on('game-over', ({ winner, reason }) => {
   gameEnded = true;
   if (reason === 'timeout') alert(`Hết giờ! ${winner === 'w' ? 'Đỏ' : 'Đen'} thắng.`);
@@ -197,8 +259,19 @@ function onClick(sq) {
   if (!selected) { const p = game.get(sq); if (p && p.color === myColor) { selected = sq; validMoves = game.getValidMoves(sq); } } 
   else {
     if (selected === sq) { selected = null; validMoves = []; render(); return; }
+    
+    const isCapture = game.get(sq) !== null; // Kiểm tra ăn quân
     const success = game.move(selected, sq);
-    if (success) { socket.emit('move', { roomId, from: selected, to: sq, fen: 'skip' }); updateStatus(); selected = null; validMoves = []; } 
+    
+    if (success) { 
+      socket.emit('move', { roomId, from: selected, to: sq, fen: 'skip' }); 
+      
+      // Phát âm thanh khi mình đi
+      if (isCapture) playWoodSound('capture');
+      else playWoodSound('move');
+
+      updateStatus(); selected = null; validMoves = []; 
+    } 
     else { const p = game.get(sq); if (p && p.color === myColor) { selected = sq; validMoves = game.getValidMoves(sq); } else { selected = null; validMoves = []; } }
   }
   render();
