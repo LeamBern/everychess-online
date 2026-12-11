@@ -36,9 +36,6 @@
 
   .game-card h2 { color: #fff; margin-top: 0; position: relative; z-index: 2; font-size: 28px;}
   .icon { font-size: 60px; margin-bottom: 10px; position: relative; z-index: 2;}
-  .btn-play { background: #4caf50; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 16px; margin-top: 15px; display: inline-block; width: 100%; box-sizing: border-box;}
-  
-  .game-card:hover .btn-play { background: #45a049; }
 </style>
 </head>
 <body>
@@ -53,18 +50,15 @@
 </div>
 
 <div class="menu-container">
-  <!-- CỜ VUA -->
+  <!-- Click thẳng vào thẻ để vào sảnh -->
   <div class="game-card card-chess" onclick="window.location.href='lobby.html?game=chess'">
     <div class="icon">♔</div>
     <h2>Cờ Vua</h2>
-    <div class="btn-play">Vào sảnh chờ</div>
   </div>
 
-  <!-- CỜ TƯỚNG -->
   <div class="game-card card-xiangqi" onclick="window.location.href='lobby.html?game=xiangqi'">
     <div class="icon">帥</div>
     <h2>Cờ Tướng</h2>
-    <div class="btn-play">Vào sảnh chờ</div>
   </div>
 </div>
 

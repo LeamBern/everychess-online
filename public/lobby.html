@@ -9,8 +9,8 @@
   
   .header { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
   h1 { color: #e6c28f; margin: 0; font-size: 32px; text-shadow: 0 0 10px rgba(230,194,143,0.5);}
-  .btn-back { background: #555; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: 0.2s;}
-  .btn-back:hover { background: #777; }
+  .btn-back { background: #e6c28f; color: #1a1a1a; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: 0.2s;}
+  .btn-back:hover { background: #fff; }
 
   .container { display: flex; gap: 40px; width: 100%; max-width: 900px; background: #2a2a2a; padding: 40px; border-radius: 12px; border: 1px solid #444; box-sizing: border-box;}
   
@@ -29,16 +29,18 @@
   .join-area button { width: auto; margin-top: 0; border-radius: 0 8px 8px 0; background: #ff9800; color: white; }
   .join-area button:hover { background: #f57c00; }
 
-  /* CỘT PHẢI: LUẬT CHƠI */
-  .rules-area { flex: 1; background: #1e1e1e; padding: 25px; border-radius: 8px; border-left: 4px solid #e6c28f;}
+  /* CỘT PHẢI: LUẬT CHƠI CỜ */
+  .rules-area { flex: 1.2; background: #1e1e1e; padding: 25px; border-radius: 8px; border-left: 4px solid #e6c28f;}
   .rules-area h3 { color: #e6c28f; margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 10px;}
-  .rules-area ul { padding-left: 20px; line-height: 1.8; color: #ccc;}
-  .rules-area li strong { color: #fff; }
+  .rules-area ul { padding-left: 20px; line-height: 1.7; color: #ccc; margin-bottom: 0; font-size: 14px;}
+  .rules-area li { margin-bottom: 8px;}
+  .rules-area strong { color: #fff; }
 
   #toast { position: fixed; bottom: 20px; background: #333; color: #fff; padding: 15px 30px; border-radius: 8px; font-weight: bold; display: none; border-left: 5px solid #e6c28f; z-index: 999;}
 
   @media (max-width: 768px) {
     .container { flex-direction: column; padding: 20px; gap: 20px;}
+    .header { flex-direction: column; gap: 15px;}
   }
 </style>
 </head>
@@ -46,7 +48,7 @@
 
 <div class="header">
   <h1 id="game-title">Sảnh chờ</h1>
-  <a href="index.html" class="btn-back">⬅ Trang chủ</a>
+  <a href="index.html" class="btn-back">⬅ Về Trang Chủ</a>
 </div>
 
 <div class="container">
@@ -70,72 +72,62 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
   const urlParams = new URLSearchParams(location.search);
-  const gameType = urlParams.get('game') || 'chess'; // Mặc định là cờ vua
+  const gameType = urlParams.get('game') || 'chess';
   
   const socket = io();
   let myElo = 1000;
-  let gameName = "";
 
-  // Cấu hình thông tin và Luật chơi cho từng game
   if (gameType === 'chess') {
-    gameName = "Cờ Vua";
     myElo = parseInt(localStorage.getItem('elo_chess')) || 1000;
+    document.getElementById('game-title').innerText = "Sảnh chờ: Cờ Vua";
     document.getElementById('rules-content').innerHTML = `
-      <h3>Luật chơi Cờ Vua</h3>
+      <h3>Luật chơi Cờ Vua cơ bản</h3>
       <ul>
-        <li><strong>Thời gian:</strong> Mỗi người 5 phút. Mỗi nước đi được cộng thêm 2 giây. Hết thời gian sẽ bị xử thua.</li>
-        <li><strong>Tính điểm Elo:</strong> Thắng +100 Elo, Thua -50 Elo. Điểm Elo của bạn hiện tại là <strong>${myElo}</strong>.</li>
-        <li><strong>Ghép trận:</strong> Hệ thống tự động ghép bạn với đối thủ có chênh lệch trình độ (Elo) không quá 300 điểm.</li>
-        <li><strong>Đầu hàng:</strong> Bạn có thể bấm nút Đầu hàng bất kỳ lúc nào (sẽ bị trừ Elo như khi thua).</li>
-        <li><strong>Luật cơ bản:</strong> Áp dụng luật cờ vua quốc tế (phong cấp, nhập thành, bắt tốt qua đường...).</li>
+        <li><strong>Mục tiêu:</strong> Chiếu bí Vua của đối phương.</li>
+        <li><strong>Vua:</strong> Đi 1 ô theo mọi hướng. Không được đi vào ô bị chiếu.</li>
+        <li><strong>Hậu:</strong> Đi ngang, dọc, chéo không giới hạn ô.</li>
+        <li><strong>Xe:</strong> Đi ngang hoặc dọc không giới hạn ô.</li>
+        <li><strong>Tượng:</strong> Đi chéo không giới hạn ô.</li>
+        <li><strong>Mã:</strong> Đi hình chữ L (2 ô thẳng, 1 ô ngang).</li>
+        <li><strong>Tốt:</strong> Đi thẳng 1 ô (lần đầu được 2 ô), ăn quân chéo 1 ô.</li>
+        <li style="color:#e6c28f; margin-top:10px;">* Lưu ý: Ván đấu có đồng hồ 5 phút, mỗi nước +2s. Elo của bạn: <strong>${myElo}</strong></li>
       </ul>
     `;
   } else {
-    gameName = "Cờ Tướng";
     myElo = parseInt(localStorage.getItem('elo_xiangqi')) || 1000;
+    document.getElementById('game-title').innerText = "Sảnh chờ: Cờ Tướng";
     document.getElementById('rules-content').innerHTML = `
-      <h3>Luật chơi Cờ Tướng</h3>
+      <h3>Luật chơi Cờ Tướng cơ bản</h3>
       <ul>
-        <li><strong>Thời gian:</strong> Mỗi người 5 phút. Mỗi nước đi được cộng thêm 2 giây. Hết thời gian sẽ bị xử thua.</li>
-        <li><strong>Tính điểm Elo:</strong> Thắng +100 Elo, Thua -50 Elo. Điểm Elo của bạn hiện tại là <strong>${myElo}</strong>.</li>
-        <li><strong>Ghép trận:</strong> Hệ thống tự động ghép bạn với đối thủ có chênh lệch trình độ (Elo) không quá 300 điểm.</li>
-        <li><strong>Đầu hàng:</strong> Bạn có thể bấm nút Đầu hàng bất kỳ lúc nào (sẽ bị trừ Elo như khi thua).</li>
-        <li><strong>Luật cơ bản:</strong> Áp dụng luật cờ tướng phương Đông. Cấm Tướng đối mặt (Tướng không được nhìn thấy nhau mà không có quân cản).</li>
+        <li><strong>Mục tiêu:</strong> Chiếu bí Tướng của đối phương.</li>
+        <li><strong>Tướng:</strong> Đi 1 ô trong cung (hình vuông 3x3). Cấm Tướng đối mặt.</li>
+        <li><strong>Sĩ:</strong> Đi chéo 1 ô trong cung.</li>
+        <li><strong>Tượng:</strong> Đi chéo 2 ô, không được qua sông, không bị cản.</li>
+        <li><strong>Mã:</strong> Đi hình chữ L (bị cản nếu có quân chặn đầu).</li>
+        <li><strong>Xe:</strong> Đi ngang hoặc dọc không giới hạn ô.</li>
+        <li><strong>Pháo:</strong> Đi ngang dọc không giới hạn ô. Muốn ăn quân phải nhảy qua đúng 1 quân.</li>
+        <li><strong>Tốt:</strong> Đi thẳng 1 ô, qua sông được đi ngang.</li>
+        <li style="color:#e6c28f; margin-top:10px;">* Lưu ý: Ván đấu có đồng hồ 5 phút, mỗi nước +2s. Elo của bạn: <strong>${myElo}</strong></li>
       </ul>
     `;
   }
-  
-  document.getElementById('game-title').innerText = `Sảnh chờ: ${gameName}`;
 
   function showToast(msg) {
     const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.style.display = 'block';
+    t.textContent = msg; t.style.display = 'block';
     setTimeout(() => t.style.display = 'none', 3000);
   }
 
   socket.on('room-ready', ({ roomId }) => {
     showToast(`Đang vào phòng ${roomId}...`);
-    setTimeout(() => {
-      window.location.href = `/${gameType}.html?room=${roomId}&elo=${myElo}`;
-    }, 1000);
+    setTimeout(() => { window.location.href = `/${gameType}.html?room=${roomId}&elo=${myElo}`; }, 1000);
   });
 
-  function createRoom() {
-    socket.emit('create-room', { game: gameType });
-  }
-
-  function quickMatch() {
-    showToast("Đang tìm đối thủ ngang tầm...");
-    socket.emit('quick-match', { game: gameType, elo: myElo });
-  }
-
+  function createRoom() { socket.emit('create-room', { game: gameType }); }
+  function quickMatch() { showToast("Đang tìm đối thủ ngang tầm..."); socket.emit('quick-match', { game: gameType, elo: myElo }); }
   function joinRoom() {
     const code = document.getElementById('room-code').value.trim();
-    if (code.length !== 5) {
-      showToast("Mã phòng phải có đúng 5 chữ số!");
-      return;
-    }
+    if (code.length !== 5) { showToast("Mã phòng phải có đúng 5 chữ số!"); return; }
     window.location.href = `/${gameType}.html?room=${code}&elo=${myElo}`;
   }
 </script>
