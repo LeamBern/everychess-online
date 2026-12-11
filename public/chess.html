@@ -28,8 +28,23 @@
   .piece-b { color: #000; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; }
   button { margin-top: 15px; padding: 10px 20px; font-size: 16px; cursor: pointer; background: #e6c28f; color: #2c1e16; border: none; border-radius: 4px; font-weight: bold; }
 
-  #chat-container { width: 300px; height: 550px; background: #333; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
-  #chat-header { background: #444; color: #e6c28f; padding: 15px; font-weight: bold; text-align: center; }
+  /* CỘT BÊN PHẢI (Biên bản + Chat) */
+  .sidebar { display: flex; flex-direction: column; gap: 15px; width: 300px; height: 600px; }
+  
+  /* BIÊN BẢN PGN */
+  #history-container { background: #333; border-radius: 8px; display: flex; flex-direction: column; height: 250px; overflow: hidden; }
+  #history-header { background: #444; color: #e6c28f; padding: 10px 15px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;}
+  #history-list { flex: 1; padding: 10px; overflow-y: auto; font-family: monospace; font-size: 16px; }
+  .move-row { display: flex; padding: 2px 0; }
+  .move-row:nth-child(even) { background: #3a3a3a; }
+  .move-num { width: 30px; color: #888; }
+  .move-w, .move-b { width: 90px; cursor: pointer; padding: 2px 5px; border-radius: 4px;}
+  .move-w:hover, .move-b:hover { background: #555; color: #e6c28f; }
+  .btn-copy { padding: 4px 8px; font-size: 12px; background: #4caf50; color: white; margin: 0; }
+
+  /* CHAT */
+  #chat-container { flex: 1; background: #333; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+  #chat-header { background: #444; color: #e6c28f; padding: 10px 15px; font-weight: bold; text-align: center; }
   #chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
   .msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; word-wrap: break-word; }
   .msg-me { background: #e6c28f; color: #2c1e16; align-self: flex-end; border-bottom-right-radius: 0; }
@@ -42,7 +57,8 @@
     body { flex-direction: column; align-items: center; padding: 10px; }
     .game-area { width: 100%; align-items: center; }
     #board { zoom: 0.65; }
-    #chat-container { width: 95%; height: 300px; margin-top: 10px; }
+    .sidebar { width: 95%; height: 400px; margin-top: 10px; }
+    #history-container { height: 150px; }
   }
 </style>
 </head>
@@ -64,12 +80,24 @@
   <button onclick="newGame()">Ván mới</button>
 </div>
 
-<div id="chat-container">
-  <div id="chat-header">💬 Trò chuyện</div>
-  <div id="chat-messages"></div>
-  <div id="chat-input-area">
-    <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." onkeypress="handleChatEnter(event)">
-    <button id="chat-send" onclick="sendChat()">Gửi</button>
+<div class="sidebar">
+  <!-- KHUNG BIÊN BẢN PGN -->
+  <div id="history-container">
+    <div id="history-header">
+      <span>📝 Biên bản (PGN)</span>
+      <button class="btn-copy" onclick="copyPGN()">Copy PGN</button>
+    </div>
+    <div id="history-list"></div>
+  </div>
+
+  <!-- KHUNG CHAT -->
+  <div id="chat-container">
+    <div id="chat-header">💬 Trò chuyện</div>
+    <div id="chat-messages"></div>
+    <div id="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." onkeypress="handleChatEnter(event)">
+      <button id="chat-send" onclick="sendChat()">Gửi</button>
+    </div>
   </div>
 </div>
 
@@ -90,7 +118,7 @@ function playSound(type) {
   const audio = document.getElementById('sound-' + type);
   if (audio) {
     audio.currentTime = 0;
-    audio.play().catch(e => console.log("Chờ người dùng click để bật âm thanh"));
+    audio.play().catch(e => console.log("Chờ click để bật âm thanh"));
   }
 }
 
@@ -100,6 +128,7 @@ socket.on('joined', ({ color, fen }) => {
   myColor = color;
   if (fen) game.load(fen);
   setStatus(`Bạn là ${color === 'w' ? 'Trắng ♔' : 'Đen ♚'}. Chờ đối thủ...`);
+  updateMoveHistory();
   render();
 });
 
@@ -107,6 +136,7 @@ socket.on('start', ({ fen, timers, elos }) => {
   if (fen) game.load(fen);
   document.getElementById('status').innerText = `Trận đấu bắt đầu! (Elo: Bạn ${elos[myColor]} - Địch ${elos[myColor === 'w' ? 'b' : 'w']})`;
   updateTimers(timers, 'w');
+  updateMoveHistory();
   render();
 });
 
@@ -117,14 +147,15 @@ socket.on('move', ({ from, to, promotion, fen }) => {
   if(fen) game.load(fen);
   lastMove = { from, to };
   
-  // Phát âm thanh khi đối thủ đi
   if (moveObj) {
     if (game.in_check()) playSound('check');
     else if (moveObj.captured) playSound('capture');
     else playSound('move');
   }
   
-  updateStatus(); render();
+  updateStatus(); 
+  updateMoveHistory();
+  render();
 });
 
 socket.on('game-over', ({ winner, reason }) => {
@@ -147,6 +178,44 @@ socket.on('chat', ({ msg, sender }) => {
   chatBox.appendChild(msgDiv);
   chatBox.scrollTop = chatBox.scrollHeight;
 });
+
+// HÀM CẬP NHẬT BIÊN BẢN
+function updateMoveHistory() {
+  const historyList = document.getElementById('history-list');
+  const history = game.history(); // Lấy mảng các nước đi theo chuẩn SAN
+  
+  historyList.innerHTML = '';
+  for (let i = 0; i < history.length; i += 2) {
+    const moveNum = Math.floor(i / 2) + 1;
+    const whiteMove = history[i];
+    const blackMove = history[i + 1] || '';
+    
+    const row = document.createElement('div');
+    row.className = 'move-row';
+    row.innerHTML = `
+      <span class="move-num">${moveNum}.</span> 
+      <span class="move-w">${whiteMove}</span> 
+      <span class="move-b">${blackMove}</span>
+    `;
+    historyList.appendChild(row);
+  }
+  // Tự động cuộn xuống nước đi mới nhất
+  historyList.scrollTop = historyList.scrollHeight;
+}
+
+// HÀM COPY PGN
+function copyPGN() {
+  const pgn = game.pgn();
+  if (!pgn) {
+    alert("Chưa có nước đi nào để copy!");
+    return;
+  }
+  navigator.clipboard.writeText(pgn).then(() => {
+    alert("Đã copy biên bản PGN! Bạn có thể dán vào Chess.com hoặc Lichess để máy phân tích.");
+  }).catch(err => {
+    alert("Lỗi khi copy: " + err);
+  });
+}
 
 function updateTimers(timers, currentTurn) {
   const format = (t) => `${Math.floor(t/60).toString().padStart(2,'0')}:${(t%60).toString().padStart(2,'0')}`;
@@ -213,7 +282,6 @@ function onClick(sq) {
       socket.emit('move', { roomId, ...move, fen: game.fen() });
       lastMove = { from: moveObj.from, to: moveObj.to };
       
-      // Phát âm thanh khi mình đi
       if (game.in_check()) playSound('check');
       else if (moveObj.captured) playSound('capture');
       else playSound('move');
@@ -221,6 +289,8 @@ function onClick(sq) {
       updateStatus();
       selected = null; validMoves = [];
       
+      updateMoveHistory(); // Cập nhật biên bản ngay khi mình đi
+
       if (game.in_checkmate() || game.in_draw()) {
           socket.emit('game-ended', { roomId, winner: game.in_checkmate() ? myColor : 'draw' });
       }
