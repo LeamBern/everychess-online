@@ -15,54 +15,30 @@
 
   .menu-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
   
-  /* CẤU HÌNH THẺ GAME (HOVER HIỆN ẢNH NỀN) */
   .game-card { 
-    background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 30px; width: 250px; text-align: center; 
-    transition: 0.3s; position: relative; overflow: hidden; 
-    /* Thiết lập để ảnh nền không đè lên chữ */
-    z-index: 1;
+    background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 40px 30px; width: 250px; text-align: center; 
+    transition: 0.3s; position: relative; overflow: hidden; z-index: 1; cursor: pointer;
   }
   
-  /* Lớp ảnh nền ẩn */
   .game-card::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-size: cover;
-    background-position: center;
-    opacity: 0;
-    transition: opacity 0.4s ease, transform 0.4s ease;
-    z-index: -1;
-    transform: scale(1.1); /* Phóng to nhẹ để khi hover có hiệu ứng zoom */
-    
-    /* Lớp phủ màu tối để chữ luôn rõ nét */
-    background-image: linear-gradient(rgba(30,30,30,0.7), rgba(20,20,20,0.9)), var(--bg-img);
+    content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background-size: cover; background-position: center;
+    opacity: 0; transition: opacity 0.4s ease, transform 0.4s ease;
+    z-index: -1; transform: scale(1.1);
+    background-image: linear-gradient(rgba(30,30,30,0.4), rgba(20,20,20,0.8)), var(--bg-img);
   }
 
-  /* Khi di chuột vào thẻ: Hiện ảnh */
   .game-card:hover::before { opacity: 1; transform: scale(1); }
   .game-card:hover { border-color: #e6c28f; transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
 
-  /* ẢNH NỀN CHO TỪNG GAME (Bạn có thể thay bằng link ảnh khác nếu muốn) */
   .card-chess { --bg-img: url('https://images.unsplash.com/photo-1529699211952-734e80c4d42b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80'); }
-  .card-xiangqi { --bg-img: url('https://images.unsplash.com/photo-1599839619722-39751411ea63?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80'); }
+  .card-xiangqi { --bg-img: url('https://images.unsplash.com/photo-1584285404093-088416b43380?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80'); }
 
-  .game-card h2 { color: #fff; margin-top: 0; position: relative; z-index: 2;}
-  .icon { font-size: 50px; margin-bottom: 10px; position: relative; z-index: 2;}
+  .game-card h2 { color: #fff; margin-top: 0; position: relative; z-index: 2; font-size: 28px;}
+  .icon { font-size: 60px; margin-bottom: 10px; position: relative; z-index: 2;}
+  .btn-play { background: #4caf50; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 16px; margin-top: 15px; display: inline-block; width: 100%; box-sizing: border-box;}
   
-  /* Các nút bấm và ô nhập mã */
-  button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; position: relative; z-index: 2;}
-  .btn-create { background: #4caf50; color: white; }
-  .btn-create:hover { background: #45a049; }
-  .btn-quick { background: #2196f3; color: white; }
-  .btn-quick:hover { background: #1976d2; }
-  
-  .join-area { display: flex; margin-top: 10px; position: relative; z-index: 2;}
-  .join-area input { flex: 1; padding: 10px; border-radius: 6px 0 0 6px; border: 1px solid #444; background: #111; color: #fff; outline: none; text-align: center; font-size: 16px; letter-spacing: 2px; width: 100px;}
-  .join-area button { width: auto; margin-top: 0; border-radius: 0 6px 6px 0; background: #ff9800; color: white; }
-  .join-area button:hover { background: #f57c00; }
-  
-  #toast { position: fixed; bottom: 20px; background: #333; color: #fff; padding: 15px 30px; border-radius: 8px; font-weight: bold; display: none; border-left: 5px solid #e6c28f; z-index: 999;}
+  .game-card:hover .btn-play { background: #45a049; }
 </style>
 </head>
 <body>
@@ -78,38 +54,23 @@
 
 <div class="menu-container">
   <!-- CỜ VUA -->
-  <div class="game-card card-chess">
+  <div class="game-card card-chess" onclick="window.location.href='lobby.html?game=chess'">
     <div class="icon">♔</div>
     <h2>Cờ Vua</h2>
-    <button class="btn-create" onclick="createRoom('chess')">Tạo phòng (Private)</button>
-    <button class="btn-quick" onclick="quickMatch('chess')">Ghép trận ngẫu nhiên</button>
-    <div class="join-area">
-      <input type="text" id="chess-code" placeholder="Mã 5 số" maxlength="5">
-      <button onclick="joinRoom('chess')">Vào</button>
-    </div>
+    <div class="btn-play">Vào sảnh chờ</div>
   </div>
 
   <!-- CỜ TƯỚNG -->
-  <div class="game-card card-xiangqi">
+  <div class="game-card card-xiangqi" onclick="window.location.href='lobby.html?game=xiangqi'">
     <div class="icon">帥</div>
     <h2>Cờ Tướng</h2>
-    <button class="btn-create" onclick="createRoom('xiangqi')">Tạo phòng (Private)</button>
-    <button class="btn-quick" onclick="quickMatch('xiangqi')">Ghép trận ngẫu nhiên</button>
-    <div class="join-area">
-      <input type="text" id="xiangqi-code" placeholder="Mã 5 số" maxlength="5">
-      <button onclick="joinRoom('xiangqi')">Vào</button>
-    </div>
+    <div class="btn-play">Vào sảnh chờ</div>
   </div>
 </div>
 
-<div id="toast">Thông báo</div>
-
-<script src="/socket.io/socket.io.js"></script>
 <script>
-  // Khởi tạo Elo riêng cho từng game
   let eloChess = parseInt(localStorage.getItem('elo_chess')) || 1000;
   let eloXiangqi = parseInt(localStorage.getItem('elo_xiangqi')) || 1000;
-  
   let myName = localStorage.getItem('everychess_name');
   if (!myName) {
     myName = prompt("Nhập tên hiển thị của bạn:", "Kỳ thủ " + Math.floor(Math.random()*1000));
@@ -119,46 +80,6 @@
   document.getElementById('player-name').innerText = myName;
   document.getElementById('elo-chess').innerText = eloChess;
   document.getElementById('elo-xiangqi').innerText = eloXiangqi;
-
-  const socket = io();
-
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 3000);
-  }
-
-  socket.on('room-ready', ({ roomId }) => {
-    showToast(`Đang vào phòng ${roomId}...`);
-    const game = sessionStorage.getItem('currentGame');
-    const currentElo = game === 'chess' ? eloChess : eloXiangqi;
-    setTimeout(() => {
-      window.location.href = `/${game}.html?room=${roomId}&elo=${currentElo}`;
-    }, 1000);
-  });
-
-  function createRoom(game) {
-    sessionStorage.setItem('currentGame', game);
-    socket.emit('create-room', { game });
-  }
-
-  function quickMatch(game) {
-    sessionStorage.setItem('currentGame', game);
-    const currentElo = game === 'chess' ? eloChess : eloXiangqi;
-    showToast("Đang tìm đối thủ ngang tầm...");
-    socket.emit('quick-match', { game, elo: currentElo });
-  }
-
-  function joinRoom(game) {
-    const code = document.getElementById(game + '-code').value.trim();
-    if (code.length !== 5) {
-      showToast("Mã phòng phải có đúng 5 chữ số!");
-      return;
-    }
-    const currentElo = game === 'chess' ? eloChess : eloXiangqi;
-    window.location.href = `/${game}.html?room=${code}&elo=${currentElo}`;
-  }
 </script>
 </body>
 </html>

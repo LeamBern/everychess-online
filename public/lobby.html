@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sảnh chờ - EveryChess</title>
+<style>
+  body { font-family: sans-serif; background: #1a1a1a; color: #eee; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; box-sizing: border-box;}
+  
+  .header { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+  h1 { color: #e6c28f; margin: 0; font-size: 32px; text-shadow: 0 0 10px rgba(230,194,143,0.5);}
+  .btn-back { background: #555; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: 0.2s;}
+  .btn-back:hover { background: #777; }
+
+  .container { display: flex; gap: 40px; width: 100%; max-width: 900px; background: #2a2a2a; padding: 40px; border-radius: 12px; border: 1px solid #444; box-sizing: border-box;}
+  
+  /* CỘT TRÁI: PHÒNG CHƠI */
+  .play-area { flex: 1; display: flex; flex-direction: column; gap: 15px; justify-content: center;}
+  .play-area h2 { margin-top: 0; color: #fff; text-align: center; margin-bottom: 20px;}
+  
+  button { width: 100%; padding: 15px; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  .btn-create { background: #4caf50; color: white; }
+  .btn-create:hover { background: #45a049; }
+  .btn-quick { background: #2196f3; color: white; }
+  .btn-quick:hover { background: #1976d2; }
+  
+  .join-area { display: flex; margin-top: 10px; }
+  .join-area input { flex: 1; padding: 15px; border-radius: 8px 0 0 8px; border: 1px solid #444; background: #111; color: #fff; outline: none; text-align: center; font-size: 18px; letter-spacing: 2px;}
+  .join-area button { width: auto; margin-top: 0; border-radius: 0 8px 8px 0; background: #ff9800; color: white; }
+  .join-area button:hover { background: #f57c00; }
+
+  /* CỘT PHẢI: LUẬT CHƠI */
+  .rules-area { flex: 1; background: #1e1e1e; padding: 25px; border-radius: 8px; border-left: 4px solid #e6c28f;}
+  .rules-area h3 { color: #e6c28f; margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 10px;}
+  .rules-area ul { padding-left: 20px; line-height: 1.8; color: #ccc;}
+  .rules-area li strong { color: #fff; }
+
+  #toast { position: fixed; bottom: 20px; background: #333; color: #fff; padding: 15px 30px; border-radius: 8px; font-weight: bold; display: none; border-left: 5px solid #e6c28f; z-index: 999;}
+
+  @media (max-width: 768px) {
+    .container { flex-direction: column; padding: 20px; gap: 20px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1 id="game-title">Sảnh chờ</h1>
+  <a href="index.html" class="btn-back">⬅ Trang chủ</a>
+</div>
+
+<div class="container">
+  <div class="play-area">
+    <h2>Chọn chế độ chơi</h2>
+    <button class="btn-create" onclick="createRoom()">Tạo phòng riêng (Private)</button>
+    <button class="btn-quick" onclick="quickMatch()">Ghép trận ngẫu nhiên</button>
+    <div class="join-area">
+      <input type="text" id="room-code" placeholder="Mã 5 số" maxlength="5">
+      <button onclick="joinRoom()">Vào</button>
+    </div>
+  </div>
+
+  <div class="rules-area" id="rules-content">
+    <!-- Luật chơi sẽ được chèn bằng JS -->
+  </div>
+</div>
+
+<div id="toast">Thông báo</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const urlParams = new URLSearchParams(location.search);
+  const gameType = urlParams.get('game') || 'chess'; // Mặc định là cờ vua
+  
+  const socket = io();
+  let myElo = 1000;
+  let gameName = "";
+
+  // Cấu hình thông tin và Luật chơi cho từng game
+  if (gameType === 'chess') {
+    gameName = "Cờ Vua";
+    myElo = parseInt(localStorage.getItem('elo_chess')) || 1000;
+    document.getElementById('rules-content').innerHTML = `
+      <h3>Luật chơi Cờ Vua</h3>
+      <ul>
+        <li><strong>Thời gian:</strong> Mỗi người 5 phút. Mỗi nước đi được cộng thêm 2 giây. Hết thời gian sẽ bị xử thua.</li>
+        <li><strong>Tính điểm Elo:</strong> Thắng +100 Elo, Thua -50 Elo. Điểm Elo của bạn hiện tại là <strong>${myElo}</strong>.</li>
+        <li><strong>Ghép trận:</strong> Hệ thống tự động ghép bạn với đối thủ có chênh lệch trình độ (Elo) không quá 300 điểm.</li>
+        <li><strong>Đầu hàng:</strong> Bạn có thể bấm nút Đầu hàng bất kỳ lúc nào (sẽ bị trừ Elo như khi thua).</li>
+        <li><strong>Luật cơ bản:</strong> Áp dụng luật cờ vua quốc tế (phong cấp, nhập thành, bắt tốt qua đường...).</li>
+      </ul>
+    `;
+  } else {
+    gameName = "Cờ Tướng";
+    myElo = parseInt(localStorage.getItem('elo_xiangqi')) || 1000;
+    document.getElementById('rules-content').innerHTML = `
+      <h3>Luật chơi Cờ Tướng</h3>
+      <ul>
+        <li><strong>Thời gian:</strong> Mỗi người 5 phút. Mỗi nước đi được cộng thêm 2 giây. Hết thời gian sẽ bị xử thua.</li>
+        <li><strong>Tính điểm Elo:</strong> Thắng +100 Elo, Thua -50 Elo. Điểm Elo của bạn hiện tại là <strong>${myElo}</strong>.</li>
+        <li><strong>Ghép trận:</strong> Hệ thống tự động ghép bạn với đối thủ có chênh lệch trình độ (Elo) không quá 300 điểm.</li>
+        <li><strong>Đầu hàng:</strong> Bạn có thể bấm nút Đầu hàng bất kỳ lúc nào (sẽ bị trừ Elo như khi thua).</li>
+        <li><strong>Luật cơ bản:</strong> Áp dụng luật cờ tướng phương Đông. Cấm Tướng đối mặt (Tướng không được nhìn thấy nhau mà không có quân cản).</li>
+      </ul>
+    `;
+  }
+  
+  document.getElementById('game-title').innerText = `Sảnh chờ: ${gameName}`;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+  }
+
+  socket.on('room-ready', ({ roomId }) => {
+    showToast(`Đang vào phòng ${roomId}...`);
+    setTimeout(() => {
+      window.location.href = `/${gameType}.html?room=${roomId}&elo=${myElo}`;
+    }, 1000);
+  });
+
+  function createRoom() {
+    socket.emit('create-room', { game: gameType });
+  }
+
+  function quickMatch() {
+    showToast("Đang tìm đối thủ ngang tầm...");
+    socket.emit('quick-match', { game: gameType, elo: myElo });
+  }
+
+  function joinRoom() {
+    const code = document.getElementById('room-code').value.trim();
+    if (code.length !== 5) {
+      showToast("Mã phòng phải có đúng 5 chữ số!");
+      return;
+    }
+    window.location.href = `/${gameType}.html?room=${code}&elo=${myElo}`;
+  }
+</script>
+</body>
+</html>
