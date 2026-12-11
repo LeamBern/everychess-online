@@ -119,6 +119,14 @@ io.on('connection', (socket) => {
     }
   });
 
+    // Xử lý đầu hàng
+  socket.on('resign', ({ roomId, color }) => {
+    const room = rooms[roomId];
+    if (!room) return;
+    room.status = 'ended';
+    const winner = color === 'w' ? 'b' : 'w';
+    io.to(roomId).emit('game-over', { winner, reason: 'resign' });
+  });
   socket.on('chat', ({ roomId, msg, sender }) => {
     io.to(roomId).emit('chat', { msg, sender });
   });

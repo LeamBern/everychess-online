@@ -63,6 +63,7 @@
     <div id="board"></div>
   </div>
   <button onclick="newGame()">Ván mới</button>
+<button onclick="resign()" style="background:#f44336; color:white; margin-left:10px;">Đầu hàng</button>
 </div>
 
 <div id="chat-container">
@@ -173,6 +174,7 @@ socket.on('move', ({ from, to }) => {
 socket.on('game-over', ({ winner, reason }) => {
   gameEnded = true;
   if (reason === 'timeout') alert(`Hết giờ! ${winner === 'w' ? 'Đỏ' : 'Đen'} thắng.`);
+  else if (reason === 'resign') alert(`Đối thủ đã đầu hàng! ${winner === myColor ? 'Bạn thắng' : 'Bạn thua'}.`);
   handleElo(winner); updateStatus(); render();
 });
 socket.on('opponent-left', () => {
@@ -241,6 +243,12 @@ function onClick(sq) {
 function updateStatus() { let cn = myColor === 'w' ? 'Đỏ 🔴' : 'Đen ⚫'; setStatus(`Bạn là ${cn} | Lượt: ${game.turn === 'w' ? 'Đỏ' : 'Đen'}`); }
 function setStatus(t){ document.getElementById('status').textContent = t; }
 function newGame(){ location.reload(); }
+function resign(){
+  if(gameEnded) return;
+  if(confirm("Bạn có chắc chắn muốn đầu hàng? Bạn sẽ bị trừ 50 Elo!")) {
+    socket.emit('resign', { roomId, color: myColor });
+  }
+}
 function sendChat() { const input = document.getElementById('chat-input'); if (input.value.trim() === '') return; socket.emit('chat', { roomId, msg: input.value.trim(), sender: myColor }); input.value = ''; }
 function handleChatEnter(e) { if (e.key === 'Enter') sendChat(); }
 
