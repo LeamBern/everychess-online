@@ -9,28 +9,60 @@
   h1 { color: #e6c28f; font-size: 40px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(230,194,143,0.5); text-align: center;}
   p.subtitle { color: #aaa; margin-bottom: 20px; text-align: center;}
   
-  .profile { background: #333; padding: 15px 30px; border-radius: 8px; margin-bottom: 30px; text-align: center; border: 1px solid #555; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center;}
+  .profile { background: #333; padding: 15px 30px; border-radius: 8px; margin-bottom: 30px; text-align: center; border: 1px solid #555; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center; z-index: 10; position: relative;}
   .profile .elo-box { background: #222; padding: 10px 20px; border-radius: 6px; border: 1px solid #444; }
   .profile .elo-box span { color: #ffd700; font-weight: bold; font-size: 20px; }
 
   .menu-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
-  .game-card { background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 30px; width: 250px; text-align: center; transition: 0.3s; }
-  .game-card:hover { border-color: #e6c28f; transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
-  .game-card h2 { color: #fff; margin-top: 0; }
-  .icon { font-size: 50px; margin-bottom: 10px; }
   
-  button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  /* CẤU HÌNH THẺ GAME (HOVER HIỆN ẢNH NỀN) */
+  .game-card { 
+    background: #2a2a2a; border: 2px solid #444; border-radius: 12px; padding: 30px; width: 250px; text-align: center; 
+    transition: 0.3s; position: relative; overflow: hidden; 
+    /* Thiết lập để ảnh nền không đè lên chữ */
+    z-index: 1;
+  }
+  
+  /* Lớp ảnh nền ẩn */
+  .game-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    z-index: -1;
+    transform: scale(1.1); /* Phóng to nhẹ để khi hover có hiệu ứng zoom */
+    
+    /* Lớp phủ màu tối để chữ luôn rõ nét */
+    background-image: linear-gradient(rgba(30,30,30,0.7), rgba(20,20,20,0.9)), var(--bg-img);
+  }
+
+  /* Khi di chuột vào thẻ: Hiện ảnh */
+  .game-card:hover::before { opacity: 1; transform: scale(1); }
+  .game-card:hover { border-color: #e6c28f; transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+
+  /* ẢNH NỀN CHO TỪNG GAME (Bạn có thể thay bằng link ảnh khác nếu muốn) */
+  .card-chess { --bg-img: url('https://images.unsplash.com/photo-1529699211952-734e80c4d42b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80'); }
+  .card-xiangqi { --bg-img: url('https://images.unsplash.com/photo-1599839619722-39751411ea63?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80'); }
+
+  .game-card h2 { color: #fff; margin-top: 0; position: relative; z-index: 2;}
+  .icon { font-size: 50px; margin-bottom: 10px; position: relative; z-index: 2;}
+  
+  /* Các nút bấm và ô nhập mã */
+  button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; position: relative; z-index: 2;}
   .btn-create { background: #4caf50; color: white; }
   .btn-create:hover { background: #45a049; }
   .btn-quick { background: #2196f3; color: white; }
   .btn-quick:hover { background: #1976d2; }
   
-  .join-area { display: flex; margin-top: 10px; }
+  .join-area { display: flex; margin-top: 10px; position: relative; z-index: 2;}
   .join-area input { flex: 1; padding: 10px; border-radius: 6px 0 0 6px; border: 1px solid #444; background: #111; color: #fff; outline: none; text-align: center; font-size: 16px; letter-spacing: 2px; width: 100px;}
   .join-area button { width: auto; margin-top: 0; border-radius: 0 6px 6px 0; background: #ff9800; color: white; }
   .join-area button:hover { background: #f57c00; }
   
-  #toast { position: fixed; bottom: 20px; background: #333; color: #fff; padding: 15px 30px; border-radius: 8px; font-weight: bold; display: none; border-left: 5px solid #e6c28f;}
+  #toast { position: fixed; bottom: 20px; background: #333; color: #fff; padding: 15px 30px; border-radius: 8px; font-weight: bold; display: none; border-left: 5px solid #e6c28f; z-index: 999;}
 </style>
 </head>
 <body>
@@ -45,7 +77,8 @@
 </div>
 
 <div class="menu-container">
-  <div class="game-card">
+  <!-- CỜ VUA -->
+  <div class="game-card card-chess">
     <div class="icon">♔</div>
     <h2>Cờ Vua</h2>
     <button class="btn-create" onclick="createRoom('chess')">Tạo phòng (Private)</button>
@@ -56,7 +89,8 @@
     </div>
   </div>
 
-  <div class="game-card">
+  <!-- CỜ TƯỚNG -->
+  <div class="game-card card-xiangqi">
     <div class="icon">帥</div>
     <h2>Cờ Tướng</h2>
     <button class="btn-create" onclick="createRoom('xiangqi')">Tạo phòng (Private)</button>
